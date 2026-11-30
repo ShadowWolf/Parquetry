@@ -40,8 +40,8 @@ negative zero survive JSON:
 Adding a type means changing each place listed under "Adding a type" in
 docs/architecture/testing.md.
 
-This file uses only the standard library. It also runs on the Python in the
-Spark images, which is older than the one in the Python container.
+This file also runs in the Spark images, on an older Python, so it uses only
+the standard library and no newer language features.
 """
 import json
 import os
@@ -77,8 +77,8 @@ def _encode_string(value):
     return value
 
 
-# Turns a value into a string, by the column's kind. A value of the wrong
-# Python type for its kind raises.
+# The function that turns a value into a string, for each kind. Each raises
+# TypeError for a value of the wrong Python type.
 ENCODERS = {
     "bool": _encode_bool,
     "int32": _encode_int,

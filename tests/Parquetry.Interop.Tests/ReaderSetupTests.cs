@@ -47,8 +47,8 @@ public class ReaderSetupTests(ReaderContainers readers)
     }
 
     /// <summary>
-    /// A column of a type that is not in <see cref="ColumnKind"/> comes
-    /// back marked as unknown, with a value, and not as an error.
+    /// A column of a type the setup does not know comes back with the kind
+    /// unknown and a value, and not as an error.
     /// </summary>
     [Theory]
     [MemberData(nameof(ReaderNames.All), MemberType = typeof(ReaderNames))]

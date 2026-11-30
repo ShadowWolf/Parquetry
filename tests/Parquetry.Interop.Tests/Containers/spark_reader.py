@@ -22,7 +22,8 @@ spark.sparkContext.setLogLevel("ERROR")
 
 def read_spark(path):
     frame = spark.read.parquet("file://" + path)
-    # Spark reports every column as nullable, so nullable is given as None.
+    # Spark marks every column nullable whatever the file says, so nullable
+    # is given as None.
     columns = [
         (
             field.name,

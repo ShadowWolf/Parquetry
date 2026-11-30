@@ -42,8 +42,8 @@ public sealed class ReaderContainers : IAsyncLifetime
     private static readonly TimeSpan RetryDelay = TimeSpan.FromMilliseconds(250);
 
     /// <summary>
-    /// The most characters of each of a container's output streams that an
-    /// error message includes.
+    /// How many characters from the end of each of a container's output
+    /// streams go into an error message.
     /// </summary>
     private const int MaxOutputLength = 2000;
 

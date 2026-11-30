@@ -109,8 +109,8 @@ def known_good_file():
 
 
 def unknown_types_file():
-    """A file with two column types that are not in the list of kinds: a
-    date and a timestamp with a time zone."""
+    """A file with two column types the setup does not know: a date and a
+    timestamp with a time zone."""
     table = pyarrow.table(
         {
             "day": pyarrow.array([datetime.date(2026, 1, 2)], pyarrow.date32()),

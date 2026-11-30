@@ -3,9 +3,9 @@ using Parquetry.Interop.Tests.Readers;
 namespace Parquetry.Interop.Tests;
 
 /// <summary>
-/// The contents of the known-good file, which pyarrow writes in
-/// <c>known_good_file</c> in Containers/python_readers.py. The two must
-/// match.
+/// The contents of the known-good file. pyarrow writes the file in
+/// <c>known_good_file</c> in Containers/python_readers.py, and the values
+/// there must match the values here.
 /// </summary>
 public static class KnownGoodFile
 {

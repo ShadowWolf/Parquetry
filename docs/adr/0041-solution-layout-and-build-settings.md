@@ -87,11 +87,11 @@ were not on the list.
 - `RejectDependencies` reads the project file. It lets through the package
   references that the SDK adds for its own build tools, such as
   `Microsoft.NET.ILLink.Tasks` for the analyzers, which the SDK marks as
-  implicitly defined. A reference written in the project file with one of
-  the SDK's marks copied onto it is let through as well. A unit test checks
-  the compiled assembly instead: it fails if the core assembly refers to an
-  assembly that is not in the .NET runtime's folder. The test goes by file
-  name, and it sees a dependency only once code uses it.
+  implicitly defined. A reference written in the project file that carries
+  the same mark is let through as well. A unit test checks the compiled
+  assembly instead: it fails if the core assembly refers to an assembly that
+  is not in the .NET runtime's folder. The test goes by file name, and it
+  sees a dependency only once code uses it.
 - If the core project ever needs a build-time package, such as an analyzer,
   `RejectDependencies` has to be changed to allow it by name.
 - Nothing about packaging is set: no package description, no version number,

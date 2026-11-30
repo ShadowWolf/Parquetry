@@ -6,8 +6,8 @@
 
   <!-- Settings for the projects that are published as packages. -->
   <PropertyGroup>
-    <!-- Produces the XML documentation file, and warns about a public type
-         or member without a doc comment (CS1591). -->
+    <!-- Produces the XML documentation file. A public type or member
+         without a doc comment then fails the build (CS1591). -->
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
 

@@ -76,12 +76,13 @@ required in the file.
 `ReaderSetupTests.cs` checks the setup itself with small files that pyarrow
 writes in the Python container. The known-good file holds the values that a
 faulty setup is most likely to change: nulls, the smallest and largest
-integers, an integer that a JSON number cannot hold exactly, NaN, negative
-zero, the infinities, an empty string, and text outside ASCII. Every reader
-must return the values that were written, and must report an error about the
-file when the file is cut short. A column of a type the setup does not know
-must come back marked as unknown. A fault in the server must not be reported
-as a reader's error. Every other reader test relies on these.
+32-bit and 64-bit integers, an integer that a JSON number cannot hold
+exactly, NaN, negative zero, the infinities, an empty string, a string with a
+line break, and text outside ASCII. Every reader must return the values that
+were written, and must report an error about the file when the file is cut
+short. A column of a type the setup does not know must come back marked as
+unknown. A fault in the server must not be reported as a reader's error.
+Every other reader test relies on these.
 
 The reasons for this design are in the decision record
 [reader tests send files to reader containers that stay running](../adr/0039-reader-containers-that-stay-running.md).
@@ -112,7 +113,7 @@ The reasons for this design are in the decision record
   about the file, so the second attempt cannot turn a wrong result into a
   pass. If a reader has crashed, the second attempt fails as well. Every
   request the setup has now is safe to send twice. A new kind of request
-  that is not must be left out of the second attempt.
+  that is not safe to send twice must not be sent a second time.
 
 ### Adding a type
 
