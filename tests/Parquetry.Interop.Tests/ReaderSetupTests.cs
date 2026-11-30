@@ -4,9 +4,7 @@ using Xunit;
 namespace Parquetry.Interop.Tests;
 
 /// <summary>
-/// Checks the reader containers themselves, using a file that pyarrow wrote.
-/// These tests are about the test setup and not about the library. Every
-/// other reader test relies on what they show.
+/// Checks the reader setup itself, with files that pyarrow writes.
 /// </summary>
 public class ReaderSetupTests(ReaderContainers readers)
 {
@@ -27,10 +25,9 @@ public class ReaderSetupTests(ReaderContainers readers)
     }
 
     /// <summary>
-    /// A reader that cannot read a file reports an error. Without this, a
-    /// test of a broken file could pass because the setup returned an empty
-    /// table. The file here is the known-good file with its second half,
-    /// which holds the footer, cut off.
+    /// A reader that cannot read a file reports an error. The file is the
+    /// known-good file with its second half, which holds the footer, cut
+    /// off.
     /// </summary>
     [Theory]
     [MemberData(nameof(ReaderNames.All), MemberType = typeof(ReaderNames))]
@@ -44,18 +41,14 @@ public class ReaderSetupTests(ReaderContainers readers)
 
         Assert.Null(result.Table);
 
-        // The error has to be about the file. Every reader's message for a
-        // file without its footer mentions the footer, the magic bytes at
-        // the end of a Parquet file, or their value, PAR1. An error from the
-        // reader's library about something else, such as a missing module,
-        // would not.
+        // The error has to be about the file. A Parquet file ends with a
+        // footer and the magic bytes PAR1.
         Assert.Matches("(?i)footer|magic|PAR1", result.Error);
     }
 
     /// <summary>
-    /// A column of a type the setup has no common name for comes back
-    /// marked as unknown, with a value, and not as an error. The file has a
-    /// date column and a column of timestamps with a time zone.
+    /// A column of a type that is not in <see cref="ColumnKind"/> comes
+    /// back marked as unknown, with a value, and not as an error.
     /// </summary>
     [Theory]
     [MemberData(nameof(ReaderNames.All), MemberType = typeof(ReaderNames))]
@@ -75,9 +68,7 @@ public class ReaderSetupTests(ReaderContainers readers)
 
     /// <summary>
     /// A failure in the reader container's own code is raised as an error of
-    /// the test setup. It is not returned as a reader's error, which would
-    /// let a test that expects a reader to reject a file pass because the
-    /// setup broke.
+    /// the test setup, and is not returned as a reader's error.
     /// </summary>
     [Fact]
     public async Task Fault_in_the_setup_is_not_reported_as_a_reader_error()

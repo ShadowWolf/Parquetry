@@ -15,18 +15,10 @@ public class RuntimeVersionTests
     private const string ExpectedMajorVariable = "PARQUETRY_EXPECTED_RUNTIME_MAJOR";
 
     /// <summary>
-    /// The library targets .NET 10, and continuous integration also runs
-    /// these tests on a later runtime. Each job sets the variable to the
-    /// version it means to test, and this test fails if the tests ran on a
-    /// different one. Without it, a job could pass on the wrong runtime and
-    /// nothing would show that.
+    /// The tests ran on the runtime version that the environment variable
+    /// names. If the variable is not set, the test fails on GitHub Actions
+    /// and is skipped anywhere else.
     /// </summary>
-    /// <remarks>
-    /// On GitHub Actions the test fails if the variable is not set, so that
-    /// a job cannot lose the check by losing the variable. Anywhere else,
-    /// such as on a contributor's machine, the test is skipped when the
-    /// variable is not set.
-    /// </remarks>
     [Fact]
     public void Tests_run_on_the_runtime_the_job_asked_for()
     {

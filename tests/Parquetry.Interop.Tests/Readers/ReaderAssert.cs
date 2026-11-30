@@ -13,11 +13,10 @@ public static class ReaderAssert
     /// rows.
     /// </summary>
     /// <remarks>
-    /// Rows are compared in order, so the reader must return them in the
-    /// order they have in the file. Spark does that only for a file it reads
-    /// in one task. "Row order" in docs/architecture/testing.md says when
-    /// that holds. Whether a column can hold nulls is compared only for a
-    /// reader that reports it.
+    /// Rows are compared in order. "Row order" in
+    /// docs/architecture/testing.md says when a reader keeps the file's
+    /// order. Whether a column can hold nulls is compared only for a reader
+    /// that reports it.
     /// </remarks>
     /// <param name="expectedColumns">The columns the file declares.</param>
     /// <param name="expectedRows">The rows, with values of the .NET types described on <see cref="ReaderTable"/>.</param>
@@ -65,8 +64,8 @@ public static class ReaderAssert
     }
 
     /// <summary>
-    /// Compares two values the way a file comparison needs. Any NaN equals
-    /// any other NaN, and positive zero does not equal negative zero.
+    /// Compares two values. NaN equals NaN, and positive zero does not
+    /// equal negative zero.
     /// </summary>
     private static bool ValueEquals(object? expected, object? actual)
     {

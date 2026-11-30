@@ -14,9 +14,7 @@
     <ProjectReference Include="../../src/Parquetry/Parquetry.csproj" />
   </ItemGroup>
 
-  <!-- The Dockerfiles and Python scripts of the reader containers. They are
-       copied beside the test assembly, and the tests build the container
-       images from there. -->
+  <!-- The tests build the reader container images from these files. -->
   <ItemGroup>
     <None Include="Containers/**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

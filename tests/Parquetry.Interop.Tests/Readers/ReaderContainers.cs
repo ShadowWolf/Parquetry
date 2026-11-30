@@ -10,43 +10,29 @@ using DotNet.Testcontainers.Containers;
 using Parquetry.Interop.Tests.Readers;
 using Xunit;
 
-// Makes xUnit create one ReaderContainers for the whole test project and
-// hand it to every test class that asks for it in its constructor. This is
-// what starts the containers once per test run and not once per test.
+// Makes xUnit create one ReaderContainers for the test run and pass it to
+// each test class that takes it in its constructor.
 [assembly: AssemblyFixture(typeof(ReaderContainers))]
 
 namespace Parquetry.Interop.Tests.Readers;
 
 /// <summary>
 /// Starts the reader containers once for the whole test run and sends files
-/// to them. There are three containers: the Python container, which holds
-/// pyarrow, Polars, and DuckDB, one for Spark 3.5, and one for the current
-/// Spark 4.x. Each runs the HTTP server in Containers/reader_server.py.
+/// to them.
 /// </summary>
-/// <remarks>
-/// The images are built from the Dockerfiles in the Containers folder, which
-/// the build copies beside the test assembly. An image's tag is a hash of
-/// the files in that folder, so two checkouts with different files never
-/// share an image. Images are not deleted after a run, so that Docker reuses
-/// their layers the next time.
-/// </remarks>
 public sealed class ReaderContainers : IAsyncLifetime
 {
     private const int ContainerPort = 8080;
 
     /// <summary>
-    /// How long a container may take to answer its health check. Starting
-    /// Spark takes a few seconds. The limit is far above that so that a slow
-    /// machine passes, and it exists so that a container that never becomes
-    /// ready fails the run and does not hang it.
+    /// How long a container may take to answer its health check before the
+    /// start fails.
     /// </summary>
     private static readonly TimeSpan StartTimeout = TimeSpan.FromMinutes(3);
 
     /// <summary>
-    /// How long a container may take to answer one request. A read of a test
-    /// file takes well under a second. A reader can hang on a damaged file,
-    /// and each Spark container reads one file at a time, so without a limit
-    /// one hung read would hold up every later test for that reader.
+    /// How long a container may take to answer each request before
+    /// reporting failure.
     /// </summary>
     private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(60);
 
@@ -56,29 +42,26 @@ public sealed class ReaderContainers : IAsyncLifetime
     private static readonly TimeSpan RetryDelay = TimeSpan.FromMilliseconds(250);
 
     /// <summary>
-    /// The most text taken from the end of each of a container's two output
-    /// streams for an error message.
+    /// The most characters of each of a container's output streams that an
+    /// error message includes.
     /// </summary>
     private const int MaxOutputLength = 2000;
 
     private static readonly string ContainersDirectory = Path.Combine(AppContext.BaseDirectory, "Containers");
 
-    // The time limit for a request is applied in SendAsync, which can say
-    // which container did not answer.
+    // SendAsync applies the time limit.
     private readonly HttpClient _http = new() { Timeout = Timeout.InfiniteTimeSpan };
     private readonly List<IContainer> _containers = [];
     private readonly Dictionary<string, (IContainer Container, Uri Url)> _readers = [];
 
     // Containers that did not answer a request in time. No more requests are
-    // sent to them, so that the tests after a hung read fail at once and do
-    // not each wait out the time limit.
+    // sent to them.
     private readonly ConcurrentDictionary<IContainer, bool> _unresponsive = new();
     private IContainer? _pythonContainer;
     private Uri? _pythonBaseUrl;
 
     /// <summary>
-    /// Builds the images and starts the containers. A container counts as
-    /// started when its health check answers.
+    /// Builds the images and starts the containers.
     /// </summary>
     public async ValueTask InitializeAsync()
     {
@@ -87,8 +70,8 @@ public sealed class ReaderContainers : IAsyncLifetime
         var spark35 = StartAsync("spark-3.5/Dockerfile", $"parquetry-reader-spark-3.5:{tag}");
         var spark4 = StartAsync("spark-4/Dockerfile", $"parquetry-reader-spark-4:{tag}");
 
-        // Each start is awaited even if another has failed, so that every
-        // container that did start is recorded and gets stopped.
+        // Records every container that started, even if another failed, so
+        // that DisposeAsync stops it.
         try
         {
             await Task.WhenAll(python, spark35, spark4);
@@ -154,8 +137,7 @@ public sealed class ReaderContainers : IAsyncLifetime
     /// </summary>
     /// <exception cref="InvalidOperationException">
     /// The reader container failed, did not answer, or did not answer in
-    /// time. That is a fault in the test setup, or a reader that crashed or
-    /// hung, and it is not returned as a reader's error.
+    /// time.
     /// </exception>
     public async Task<ReadResult> ReadAsync(string reader, ReadOnlyMemory<byte> file, CancellationToken cancellationToken)
     {
@@ -190,17 +172,12 @@ public sealed class ReaderContainers : IAsyncLifetime
     }
 
     /// <summary>
-    /// Sends one request and returns the response. A container that does
-    /// not answer, or does not answer in time, is reported as an error of
-    /// the test setup that names the container and includes its output.
+    /// Sends one request and returns the response. A request whose
+    /// connection ends without a response is sent a second time.
     /// </summary>
-    /// <remarks>
-    /// A request whose connection ends without a response is sent once more
-    /// after a short wait. A connection lost that way says nothing about the
-    /// file, every request here can be repeated safely, and one such loss
-    /// was seen on GitHub's runner with nothing wrong in the container. If a
-    /// reader has crashed, the second attempt fails too.
-    /// </remarks>
+    /// <exception cref="InvalidOperationException">
+    /// The container did not answer, or did not answer in time.
+    /// </exception>
     private async Task<HttpResponseMessage> SendAsync(
         string description,
         IContainer container,
@@ -230,9 +207,6 @@ public sealed class ReaderContainers : IAsyncLifetime
         }
         catch (HttpRequestException error)
         {
-            // A reader that crashes in native code takes the server down with
-            // it. The request in progress ends without an answer, and later
-            // requests cannot connect.
             throw new InvalidOperationException(
                 $"No answer from {description}, after two attempts. A reader in it may have crashed, on this request " +
                 $"or on an earlier one. The end of the container's output: {await OutputOf(container)}",
@@ -260,20 +234,13 @@ public sealed class ReaderContainers : IAsyncLifetime
 
         var container = new ContainerBuilder(image)
             .WithPortBinding(ContainerPort, assignRandomHostPort: true)
-            // Publishes the port on the loopback address of the machine that
-            // runs Docker. By default Docker publishes it on every network
-            // interface, which would let other machines send files to the
-            // reader. The tests must therefore run on the same machine as
-            // Docker. With Docker on another machine, the health check below
-            // cannot reach the port and the start fails.
+            // Publishes the port only on the loopback address. Docker's
+            // default is every network interface.
             .WithCreateParameterModifier(parameters =>
             {
                 var bindings = parameters.HostConfig?.PortBindings?.Values.SelectMany(list => list).ToList() ?? [];
                 if (bindings.Count == 0)
                 {
-                    // Without this, a change in Testcontainers that moved the
-                    // bindings elsewhere would publish the port on every
-                    // interface again and nothing would show it.
                     throw new InvalidOperationException("The container has no port binding to restrict to the loopback address.");
                 }
 
@@ -304,9 +271,8 @@ public sealed class ReaderContainers : IAsyncLifetime
     }
 
     /// <summary>
-    /// Returns the end of what a container has written to each of its
-    /// output streams, for an error message. If the output cannot be read,
-    /// says so and does not throw.
+    /// Returns the end of a container's output for an error message. Does
+    /// not throw if the output cannot be read.
     /// </summary>
     private static async Task<string> OutputOf(IContainer container)
     {
@@ -387,9 +353,8 @@ public sealed class ReaderContainers : IAsyncLifetime
     };
 
     /// <summary>
-    /// Turns one value from the container's response into a .NET value. The
-    /// container sends every value as null or a string. The forms are listed
-    /// in Containers/reader_server.py.
+    /// Turns one value from the container's response into a .NET value.
+    /// Containers/reader_server.py lists the forms.
     /// </summary>
     private static object? ParseValue(JsonElement value, ColumnKind kind)
     {

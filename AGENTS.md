@@ -37,6 +37,13 @@ documentation, decision records, commit messages, pull requests, and issues.
 4. Describe things as they are. Documentation and comments should make sense
    to someone who has not seen the change history. Change history belongs in
    commit messages and pull requests.
+5. Keep a comment to what the code it is on does or is for, with a short
+   reason where the code would otherwise look wrong. This covers doc
+   comments and docstrings as well. Leave out measurements, the cases that
+   led to the code, and how other parts of the repository behave. Nothing
+   tells the person who changes those parts to update the comment. Limits
+   and failure cases that a contributor needs to know go in
+   `docs/architecture` or a decision record, and a comment can point there.
 
 ## Pull requests
 

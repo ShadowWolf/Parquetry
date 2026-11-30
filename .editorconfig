@@ -1,6 +1,4 @@
-# Formatting rules for editors and for `dotnet format`. Continuous
-# integration fails if `dotnet format --verify-no-changes` finds a C# file
-# that does not follow them.
+# Formatting rules for editors and for `dotnet format`.
 root = true
 
 [*]

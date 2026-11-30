@@ -1,8 +1,7 @@
 """The HTTP server that every reader container runs.
 
 A test sends a Parquet file to a reader and gets back what the reader saw in
-it: the columns, with their types, and the rows. The comparison with what was
-written is done by the test, in C#.
+it: the columns, with their types, and the rows.
 
 Requests:
 
@@ -18,12 +17,7 @@ Responses to /read:
   200  {"columns": [...], "rows": [[...]]}
   422  {"error": "..."}  The reader could not read the file. Only an error
                          of a type the reader's own library raises counts.
-  500  {"error": "..."}  Anything else failed. The tests treat this as a
-                         fault in the test setup.
-
-The split goes by the type of the error, so it is not exact. A library can
-raise one of its own error types for a cause that is not the file, such as a
-Python module missing from the image, and that is answered with 422.
+  500  {"error": "..."}  Anything else failed.
 
 Each column is {"name", "nativeType", "kind", "nullable"}:
 
@@ -31,8 +25,7 @@ Each column is {"name", "nativeType", "kind", "nullable"}:
   kind        A name from the list below that is the same for every reader,
               or "unknown" for a type that is not in the list yet.
   nullable    true or false if the reader says whether the column can hold
-              nulls, and null if it does not say. Of the readers here, only
-              pyarrow says.
+              nulls, and null if it does not say.
 
 Each value in a row is null or a string, so that 64-bit integers, NaN, and
 negative zero survive JSON:
@@ -47,9 +40,8 @@ negative zero survive JSON:
 Adding a type means changing each place listed under "Adding a type" in
 docs/architecture/testing.md.
 
-The Spark images ship Python 3.10. This file runs there as well as on a
-current Python, so it uses only the standard library and nothing newer than
-Python 3.10.
+This file uses only the standard library. It also runs on the Python in the
+Spark images, which is older than the one in the Python container.
 """
 import json
 import os
@@ -85,9 +77,8 @@ def _encode_string(value):
     return value
 
 
-# How the values of a column are turned into strings, by the column's kind.
-# A value of the wrong Python type for its kind is a fault in a reader's
-# table of kinds, so it raises and the server answers 500.
+# Turns a value into a string, by the column's kind. A value of the wrong
+# Python type for its kind raises.
 ENCODERS = {
     "bool": _encode_bool,
     "int32": _encode_int,
@@ -115,18 +106,15 @@ def serve(readers, versions, files=None):
               list of (name, native type, kind, nullable). rows is a list of
               rows, each a sequence of Python values. The error types are
               the exception classes the reader's library raises when it
-              cannot read a file. Any other exception from the function is a
-              fault in the server.
+              cannot read a file.
     versions  maps a library's name to its version, for /health.
     files     maps a file's name to a function that returns its bytes.
     """
     files = files or {}
 
     class Handler(BaseHTTPRequestHandler):
-        # With HTTP/1.1 a client keeps its connection open and sends its next
-        # request on it. The default, HTTP/1.0, opens and closes a connection
-        # for every request. Every response below has a Content-Length, which
-        # HTTP/1.1 needs to tell where a response ends.
+        # HTTP/1.1 keeps a connection open between requests. It needs a
+        # Content-Length on every response.
         protocol_version = "HTTP/1.1"
 
         def do_GET(self):
@@ -147,8 +135,7 @@ def serve(readers, versions, files=None):
             if name not in readers:
                 self.send_json(404, {"error": "nothing at " + self.path})
                 return
-            # Without a length the body cannot be read, and reading nothing
-            # would look like an empty file that every reader rejects.
+            # The body cannot be read without its length.
             if self.headers.get("Content-Length") is None:
                 self.send_json(411, {"error": "the request needs a Content-Length header"})
                 return
@@ -192,9 +179,7 @@ def serve(readers, versions, files=None):
             pass
 
     class Server(ThreadingHTTPServer):
-        # How many connections can wait to be accepted. The default is 5.
-        # With that, a burst of more than a few requests at once had
-        # connections closed before they got a response.
+        # How many connections can wait to be accepted.
         request_queue_size = 128
 
     Server(("0.0.0.0", PORT), Handler).serve_forever()

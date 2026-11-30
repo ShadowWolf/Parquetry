@@ -1,11 +1,4 @@
-"""The reader container for Spark. The same script runs in each Spark image.
-
-Spark reads with its default settings. The only settings changed are the two
-on the command line in the Dockerfile, which turn off Spark's web interface
-and run it with one worker thread. Neither changes how a file is read. No
-request can change a Spark setting. A test that needs one changed has to add
-a request for it first.
-"""
+"""The reader container for Spark. The same script runs in each Spark image."""
 from py4j.protocol import Py4JJavaError
 from pyspark.errors import PySparkException
 from pyspark.sql import SparkSession
@@ -29,8 +22,7 @@ spark.sparkContext.setLogLevel("ERROR")
 
 def read_spark(path):
     frame = spark.read.parquet("file://" + path)
-    # Spark marks every column it reads from a file as nullable, whatever the
-    # file says, so it does not tell the test whether a column is required.
+    # Spark reports every column as nullable, so nullable is given as None.
     columns = [
         (
             field.name,
@@ -40,8 +32,8 @@ def read_spark(path):
         )
         for field in frame.schema.fields
     ]
-    # Spark returns rows in file order only when it reads the file in one
-    # task. See "Row order" in docs/architecture/testing.md.
+    # For the order of the rows, see "Row order" in
+    # docs/architecture/testing.md.
     return columns, [tuple(row) for row in frame.collect()]
 
 

@@ -1,8 +1,4 @@
-"""The Python container: the readers pyarrow, Polars, and DuckDB.
-
-Each of the three has its own Parquet reader. Polars is called without its
-option to read through pyarrow.
-"""
+"""The Python container: the readers pyarrow, Polars, and DuckDB."""
 import datetime
 import io
 
@@ -39,11 +35,8 @@ DUCKDB_KINDS = {
 }
 
 # The exceptions each library raises when it cannot read a file. pyarrow
-# raises OSError for some of them, such as a file that ends too early. It
-# does not check text when it reads, so a string that is not valid UTF-8
-# fails only when the values are turned into Python strings, with a
-# UnicodeDecodeError. A Polars panic is a failure inside Polars, so it also
-# counts as Polars not being able to read the file.
+# raises OSError for a file that ends too early and UnicodeDecodeError for
+# text that is not valid UTF-8.
 PYARROW_ERRORS = (pyarrow.ArrowException, OSError, UnicodeDecodeError)
 POLARS_ERRORS = (polars.exceptions.PolarsError, polars.exceptions.PanicException)
 DUCKDB_ERRORS = (duckdb.Error,)
@@ -60,6 +53,7 @@ def read_pyarrow(path):
 
 
 def read_polars(path):
+    # Polars' own Parquet reader, not pyarrow's.
     frame = polars.read_parquet(path, use_pyarrow=False)
     columns = [
         (name, str(dtype), POLARS_KINDS.get(str(dtype), "unknown"), None)
@@ -82,21 +76,14 @@ def read_duckdb(path):
 
 
 def read_setup_fault(path):
-    """Stands in for a fault in this server's own code.
-
-    It is not a reader. A test sends a file here to confirm that such a fault
-    is answered with 500 and is not taken for a reader rejecting the file.
-    """
+    """Not a reader. Always raises, so that a test can check how the server
+    answers a fault in its own code."""
     raise RuntimeError("a fault raised on purpose by the setup-fault reader")
 
 
 def known_good_file():
     """A small file written by pyarrow with its default settings.
-
-    The tests use it to show that every reader container works. The same
-    values are written out in KnownGoodFile.cs. If the two differ, the test
-    Reader_returns_what_pyarrow_wrote fails.
-    """
+    KnownGoodFile.cs holds the same values, and the two must match."""
     schema = pyarrow.schema(
         [
             pyarrow.field("id", pyarrow.int64(), nullable=False),
@@ -122,9 +109,8 @@ def known_good_file():
 
 
 def unknown_types_file():
-    """A file with two column types the setup has no common name for: a date
-    and a timestamp with a time zone. A test uses it to confirm that every
-    reader returns such columns marked as unknown, and not as an error."""
+    """A file with two column types that are not in the list of kinds: a
+    date and a timestamp with a time zone."""
     table = pyarrow.table(
         {
             "day": pyarrow.array([datetime.date(2026, 1, 2)], pyarrow.date32()),

@@ -4,16 +4,13 @@ namespace Parquetry.Interop.Tests.Readers;
 
 /// <summary>
 /// The names a test uses to say which reader gets a file.
-/// <see cref="ReaderContainers"/> turns each name into a container and an
-/// address in it. The two Spark names go to different containers, and
-/// inside each container the reader is called <c>spark</c>.
 /// </summary>
 public static class ReaderNames
 {
-    /// <summary>pyarrow, the library this project uses as its reference.</summary>
+    /// <summary>pyarrow.</summary>
     public const string PyArrow = "pyarrow";
 
-    /// <summary>Polars, using its own Parquet reader.</summary>
+    /// <summary>Polars.</summary>
     public const string Polars = "polars";
 
     /// <summary>DuckDB.</summary>
@@ -27,8 +24,7 @@ public static class ReaderNames
 
     /// <summary>
     /// Not a reader. The Python container answers a file sent to this name
-    /// the way it answers when its own code fails. One test uses it to check
-    /// that such a failure is not taken for a reader rejecting the file.
+    /// the way it answers when its own code fails.
     /// </summary>
     public const string SetupFault = "setup-fault";
 

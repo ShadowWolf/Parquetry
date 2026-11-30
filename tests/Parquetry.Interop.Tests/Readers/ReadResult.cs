@@ -17,8 +17,7 @@ public sealed record ReadResult(ReaderTable? Table, string? Error);
 /// has the .NET type that goes with its column's <see cref="ColumnKind"/>:
 /// <see cref="bool"/>, <see cref="int"/>, <see cref="long"/>,
 /// <see cref="double"/>, or <see cref="string"/>. A value in a column of
-/// kind <see cref="ColumnKind.Unknown"/> is the text Python's <c>str()</c>
-/// gives for it in the reader container.
+/// kind <see cref="ColumnKind.Unknown"/> is text.
 /// </param>
 public sealed record ReaderTable(IReadOnlyList<ReaderColumn> Columns, IReadOnlyList<IReadOnlyList<object?>> Rows);
 
@@ -30,7 +29,6 @@ public sealed record ReaderTable(IReadOnlyList<ReaderColumn> Columns, IReadOnlyL
 /// <param name="NativeType">The reader's own name for the type, such as BIGINT.</param>
 /// <param name="Nullable">
 /// Whether the column can hold nulls, or null if the reader does not say.
-/// Of the readers in the setup, only pyarrow says.
 /// </param>
 public sealed record ReaderColumn(string Name, ColumnKind Kind, string NativeType, bool? Nullable);
 

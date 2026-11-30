@@ -1,4 +1,2 @@
-# Text files are stored and checked out with LF line endings on every
-# operating system, so that the formatting check gives the same result
-# everywhere.
+# Text files have LF line endings on every operating system.
 * text=auto eol=lf

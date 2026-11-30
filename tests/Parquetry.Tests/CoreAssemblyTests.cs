@@ -13,12 +13,6 @@ public class CoreAssemblyTests
     /// Microsoft.Extensions dependencies, so every assembly it references
     /// must be one that ships with the .NET runtime.
     /// </summary>
-    /// <remarks>
-    /// The compiler leaves out a reference that the code does not use, so
-    /// this test catches a dependency only once code calls it. The
-    /// RejectDependencies target in Parquetry.csproj catches a reference as
-    /// soon as it is added to the project file.
-    /// </remarks>
     [Fact]
     public void References_only_assemblies_that_ship_with_the_runtime()
     {

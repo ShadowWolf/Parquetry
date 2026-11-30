@@ -23,11 +23,10 @@ What it does not check:
 - Web addresses, so a run does not fail because another site is down.
 - Text inside code blocks, code spans, and HTML comments.
 
-Known limits. None of these forms is used in the repository, and the check
-would need more work before one is:
+Known limits:
 
 - A file name that contains a parenthesis, and link text that contains a
-  square bracket.
+  square bracket. Such a link is not checked.
 - A heading written with a line of = or - under it. Only headings that start
   with # are known, so a link to the other kind is reported as broken.
 - A heading whose text has underscores for emphasis, and an anchor made with

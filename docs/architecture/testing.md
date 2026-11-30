@@ -49,6 +49,9 @@ and gets back the columns and rows the reader saw, and the test compares them
 with what it wrote. A test that takes a reader's name runs once for each of
 the five readers.
 
+Each reader reads a file with its default settings, and a test cannot change
+them. Polars uses its own Parquet reader, not pyarrow's.
+
 | Part | Where it is |
 |---|---|
 | The Dockerfiles, the server, and the Python code that calls each reader | `tests/Parquetry.Interop.Tests/Containers` |
@@ -59,9 +62,10 @@ the five readers.
 
 A reader's answer is one of two things: a table, or the reader's error
 message when it could not read the file. Only an error of a type that the
-reader's own library raises counts as the second. If anything else fails,
-the test fails with an error from the test setup. This keeps most faults of
-the setup from passing as a reader rejecting a file.
+reader's own library raises counts as the second. For Polars that includes
+a panic, which is a failure inside Polars. If anything else fails, the test
+fails with an error from the test setup. This keeps most faults of the setup
+from passing as a reader rejecting a file.
 
 For each column, the answer gives the reader's own name for the type and a
 name that is the same for every reader, such as `int64`. pyarrow also says
@@ -70,11 +74,14 @@ only pyarrow checks that a column the library writes as required is marked
 required in the file.
 
 `ReaderSetupTests.cs` checks the setup itself with small files that pyarrow
-writes in the Python container. Every reader must return the values that
-were written, and must report an error about the file when the file is cut
-short. A column of a type the setup does not know must come back marked as
-unknown. A fault in the server must not be reported as a reader's error.
-Every other reader test relies on these.
+writes in the Python container. The known-good file holds the values that a
+faulty setup is most likely to change: nulls, the smallest and largest
+integers, an integer that a JSON number cannot hold exactly, NaN, negative
+zero, the infinities, an empty string, and text outside ASCII. Every reader
+must return the values that were written, and must report an error about the
+file when the file is cut short. A column of a type the setup does not know
+must come back marked as unknown. A fault in the server must not be reported
+as a reader's error. Every other reader test relies on these.
 
 The reasons for this design are in the decision record
 [reader tests send files to reader containers that stay running](../adr/0039-reader-containers-that-stay-running.md).
@@ -103,7 +110,9 @@ The reasons for this design are in the decision record
   On GitHub's runner one request was lost that way with nothing wrong in the
   container, and the cause was not found. A lost connection says nothing
   about the file, so the second attempt cannot turn a wrong result into a
-  pass. If a reader has crashed, the second attempt fails as well.
+  pass. If a reader has crashed, the second attempt fails as well. Every
+  request the setup has now is safe to send twice. A new kind of request
+  that is not must be left out of the second attempt.
 
 ### Adding a type
 

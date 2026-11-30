@@ -1,5 +1,4 @@
-# Dependabot opens a pull request when a dependency has a new version. Each
-# of those pull requests follows the rules in AGENTS.md like any other.
+# Dependabot opens a pull request when a dependency has a new version.
 version: 2
 updates:
   # NuGet packages. The versions are in Directory.Packages.props.
@@ -14,10 +13,8 @@ updates:
     schedule:
       interval: weekly
 
-  # The base images of the reader containers. Each Dockerfile is in a folder
-  # of its own and has an entry of its own. Dependabot treats one image name
-  # within one entry as a single dependency, so the two Spark images could
-  # not have different rules if they shared an entry.
+  # The base images of the reader containers. Each Dockerfile has an entry
+  # of its own so that the two Spark images can have different rules.
   - package-ecosystem: docker
     directory: /tests/Parquetry.Interop.Tests/Containers/python
     schedule:
@@ -45,9 +42,7 @@ updates:
         update-types:
           - version-update:semver-major
 
-  # pyarrow, Polars, and DuckDB in the Python container. pyarrow is also the
-  # reference for what the library writes, so a new pyarrow version can
-  # change what the comparisons in docs/architecture/pyarrow-parity.md show.
+  # The Python packages in the Python container.
   - package-ecosystem: pip
     directory: /tests/Parquetry.Interop.Tests/Containers/python
     schedule:

@@ -1,5 +1,5 @@
-# The reader container for pyarrow, Polars, and DuckDB. It is called the
-# Python container. Build it with the Containers folder as the build context.
+# The reader container for pyarrow, Polars, and DuckDB. The build context is
+# the Containers folder.
 FROM python:3.14.10-slim
 
 COPY python/requirements.txt /opt/reader/

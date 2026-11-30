@@ -1,9 +1,8 @@
 namespace Parquetry.Interop.Tests.Readers;
 
 /// <summary>
-/// The type of a column as a reader reported it, under a name that is the
-/// same for every reader. The reader containers assign it. The names are
-/// listed in Containers/reader_server.py.
+/// The type of a column, under a name that is the same for every reader.
+/// Containers/reader_server.py lists the names.
 /// </summary>
 public enum ColumnKind
 {
