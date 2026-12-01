@@ -1,0 +1,49 @@
+# Dependabot opens a pull request when a dependency has a new version.
+version: 2
+updates:
+  # NuGet packages. The versions are in Directory.Packages.props.
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+
+  # The actions used in .github/workflows.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+
+  # The base images of the reader containers. Each Dockerfile has an entry
+  # of its own so that the two Spark images can have different rules.
+  - package-ecosystem: docker
+    directory: /tests/Parquetry.Interop.Tests/Containers/python
+    schedule:
+      interval: weekly
+
+  # This container stays on Spark 3.5, so only patch releases are wanted.
+  - package-ecosystem: docker
+    directory: /tests/Parquetry.Interop.Tests/Containers/spark-3.5
+    schedule:
+      interval: weekly
+    ignore:
+      - dependency-name: apache/spark
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+
+  # This container follows Spark 4, so every release before Spark 5 is
+  # wanted.
+  - package-ecosystem: docker
+    directory: /tests/Parquetry.Interop.Tests/Containers/spark-4
+    schedule:
+      interval: weekly
+    ignore:
+      - dependency-name: apache/spark
+        update-types:
+          - version-update:semver-major
+
+  # The Python packages in the Python container.
+  - package-ecosystem: pip
+    directory: /tests/Parquetry.Interop.Tests/Containers/python
+    schedule:
+      interval: weekly

@@ -1,0 +1,14 @@
+<Project>
+
+  <!-- Brings in the Directory.Build.props at the root of the repository.
+       MSBuild on its own uses only the nearest one above a project. -->
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+  <!-- Settings for the projects that are published as packages. -->
+  <PropertyGroup>
+    <!-- Produces the XML documentation file. A public type or member
+         without a doc comment then fails the build (CS1591). -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+</Project>

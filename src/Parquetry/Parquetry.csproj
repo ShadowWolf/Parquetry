@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- Turns on the analyzers that report code that would not work in an
+         application published with Native AOT or with trimming. -->
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+
+  <!-- The core package has no third-party dependencies and no
+       Microsoft.Extensions dependencies. This target fails the build when
+       the project gains a package, framework, assembly, or project
+       reference. It lets through the references the SDK adds itself, and a
+       project that only supplies an analyzer or source generator. -->
+  <Target Name="RejectDependencies" BeforeTargets="BeforeBuild">
+    <ItemGroup>
+      <_RejectedReference Include="@(PackageReference)" Condition="'%(PackageReference.IsImplicitlyDefined)' != 'true'" />
+      <_RejectedReference Include="@(FrameworkReference)" Condition="'%(Identity)' != 'Microsoft.NETCore.App'" />
+      <_RejectedReference Include="@(Reference)" Condition="'%(Reference.FrameworkReferenceName)' != 'Microsoft.NETCore.App'" />
+      <_RejectedReference Include="@(ProjectReference)" Condition="'%(ProjectReference.ReferenceOutputAssembly)' != 'false'" />
+    </ItemGroup>
+    <Error Condition="'@(_RejectedReference)' != ''" Text="Parquetry must not depend on anything outside the .NET base library. Remove the reference to: @(_RejectedReference, ', ')." />
+  </Target>
+
+</Project>

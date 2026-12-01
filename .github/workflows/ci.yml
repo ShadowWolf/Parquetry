@@ -1,0 +1,107 @@
+# Builds the solution and runs every check that a pull request must pass.
+# docs/architecture/testing.md describes the tests.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+# A new push to a pull request cancels the run in progress for the push
+# before it. A run in progress on main is left to finish.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+# Each action is named by the hash of a commit, with its version in a
+# comment.
+
+jobs:
+  unit-tests:
+    name: Unit tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-latest
+          - windows-latest
+          - macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - name: Build
+        run: dotnet build --configuration Release
+      - name: Run the unit tests
+        env:
+          PARQUETRY_EXPECTED_RUNTIME_MAJOR: 10
+        run: dotnet test --project tests/Parquetry.Tests --configuration Release --no-build
+
+  # Runs the net10.0 test build on the .NET 11 runtime.
+  unit-tests-dotnet-11:
+    name: Unit tests on the .NET 11 runtime
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The .NET 11 SDK is installed for the runtime that comes with it.
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+      - name: Build
+        run: dotnet build --configuration Release
+      # DOTNET_ROLL_FORWARD starts a .NET program on the newest installed
+      # runtime. The test program is started directly, and not through
+      # `dotnet test`, so that the SDK's own tools stay on .NET 10.
+      - name: Run the unit tests on .NET 11
+        env:
+          DOTNET_ROLL_FORWARD: LatestMajor
+          PARQUETRY_EXPECTED_RUNTIME_MAJOR: 11
+        run: dotnet tests/Parquetry.Tests/bin/Release/net10.0/Parquetry.Tests.dll
+
+  reader-tests:
+    name: Reader tests
+    # The reader containers need a Linux runner.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - name: Run the reader tests
+        run: dotnet test --project tests/Parquetry.Interop.Tests --configuration Release
+
+  formatting:
+    name: Formatting
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - name: Check that the code is formatted
+        run: dotnet format --verify-no-changes
+
+  links:
+    name: Links in documents
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check the relative links in Markdown files
+        run: python3 .github/scripts/check_links.py
