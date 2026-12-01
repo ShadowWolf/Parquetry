@@ -16,8 +16,8 @@ public sealed record ReadResult(ReaderTable? Table, string? Error);
 /// The rows, in the order the reader returned them. Each value is null or
 /// has the .NET type that goes with its column's <see cref="ColumnKind"/>:
 /// <see cref="bool"/>, <see cref="int"/>, <see cref="long"/>,
-/// <see cref="double"/>, or <see cref="string"/>. A value in a column of
-/// kind <see cref="ColumnKind.Unknown"/> is text.
+/// <see cref="double"/>, <see cref="float"/>, or <see cref="string"/>. A
+/// value in a column of kind <see cref="ColumnKind.Unknown"/> is text.
 /// </param>
 public sealed record ReaderTable(IReadOnlyList<ReaderColumn> Columns, IReadOnlyList<IReadOnlyList<object?>> Rows);
 

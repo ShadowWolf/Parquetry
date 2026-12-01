@@ -1,0 +1,159 @@
+pyarrow 26.0.1
+
+==== required columns, PLAIN, no compression, other settings default ====
+options: {'use_dictionary': False, 'compression': 'NONE'}
+file: 1494 bytes, starts b'PAR1', ends b'PAR1', footer at 505, footer length 981
+version: 2
+schema:
+  {'repetition_type': 'REQUIRED', 'name': b'schema', 'num_children': 5}
+  {'type': 'BOOLEAN', 'repetition_type': 'REQUIRED', 'name': b'flag'}
+  {'type': 'INT32', 'repetition_type': 'REQUIRED', 'name': b'count'}
+  {'type': 'INT64', 'repetition_type': 'REQUIRED', 'name': b'id'}
+  {'type': 'FLOAT', 'repetition_type': 'REQUIRED', 'name': b'ratio32'}
+  {'type': 'DOUBLE', 'repetition_type': 'REQUIRED', 'name': b'ratio'}
+num_rows: 10
+row group 0:
+  column chunk: {'file_offset': 0}
+    meta_data: {'type': 'BOOLEAN', 'encodings': ['RLE', 'PLAIN'], 'path_in_schema': [b'flag'], 'codec': 0, 'num_values': 10, 'total_uncompressed_size': 37, 'total_compressed_size': 37, 'data_page_offset': 4, 'statistics': {'max': b'\x01', 'min': b'\x00', 'null_count': 0, 'max_value': b'\x01', 'min_value': b'\x00', 'is_max_value_exact': True, 'is_min_value_exact': True}, 'encoding_stats': [{1: 0, 2: 0, 3: 1}]}
+  column chunk: {'file_offset': 0}
+    meta_data: {'type': 'INT32', 'encodings': ['RLE', 'PLAIN'], 'path_in_schema': [b'count'], 'codec': 0, 'num_values': 10, 'total_uncompressed_size': 87, 'total_compressed_size': 87, 'data_page_offset': 41, 'statistics': {'max': b'\t\x00\x00\x00', 'min': b'\x00\x00\x00\x00', 'null_count': 0, 'max_value': b'\t\x00\x00\x00', 'min_value': b'\x00\x00\x00\x00', 'is_max_value_exact': True, 'is_min_value_exact': True}, 'encoding_stats': [{1: 0, 2: 0, 3: 1}]}
+  column chunk: {'file_offset': 0}
+    meta_data: {'type': 'INT64', 'encodings': ['RLE', 'PLAIN'], 'path_in_schema': [b'id'], 'codec': 0, 'num_values': 10, 'total_uncompressed_size': 145, 'total_compressed_size': 145, 'data_page_offset': 128, 'statistics': {'max': b'm\x00\x00\x00\x00\x00\x00\x00', 'min': b'd\x00\x00\x00\x00\x00\x00\x00', 'null_count': 0, 'max_value': b'm\x00\x00\x00\x00\x00\x00\x00', 'min_value': b'd\x00\x00\x00\x00\x00\x00\x00', 'is_max_value_exact': True, 'is_min_value_exact': True}, 'encoding_stats': [{1: 0, 2: 0, 3: 1}]}
+  column chunk: {'file_offset': 0}
+    meta_data: {'type': 'FLOAT', 'encodings': ['RLE', 'PLAIN'], 'path_in_schema': [b'ratio32'], 'codec': 0, 'num_values': 10, 'total_uncompressed_size': 87, 'total_compressed_size': 87, 'data_page_offset': 273, 'statistics': {'max': b'\x00\x00\x10A', 'min': b'\x00\x00\x00\x80', 'null_count': 0, 'max_value': b'\x00\x00\x10A', 'min_value': b'\x00\x00\x00\x80', 'is_max_value_exact': True, 'is_min_value_exact': True}, 'encoding_stats': [{1: 0, 2: 0, 3: 1}]}
+  column chunk: {'file_offset': 0}
+    meta_data: {'type': 'DOUBLE', 'encodings': ['RLE', 'PLAIN'], 'path_in_schema': [b'ratio'], 'codec': 0, 'num_values': 10, 'total_uncompressed_size': 145, 'total_compressed_size': 145, 'data_page_offset': 360, 'statistics': {'max': b'\x00\x00\x00\x00\x00\x00\x12@', 'min': b'\x00\x00\x00\x00\x00\x00\x00\x80', 'null_count': 0, 'max_value': b'\x00\x00\x00\x00\x00\x00\x12@', 'min_value': b'\x00\x00\x00\x00\x00\x00\x00\x80', 'is_max_value_exact': True, 'is_min_value_exact': True}, 'encoding_stats': [{1: 0, 2: 0, 3: 1}]}
+  total_byte_size: 501
+  num_rows: 10
+  file_offset: 4
+  total_compressed_size: 501
+key_value_metadata: [{1: b'ARROW:schema', 2: b'/////0gBAAAQAAAAAAAKAAwABgAFAAgACgAAAAABBAAMAAAACAAIAAAABAAIAAAABAAAAAUAAADoAAAAnAAAAGwAAAA0AAAABAAAADz///8AAAADEAAAABgAAAAEAAAAAAAAAAUAAAByYXRpbwAAANL///8AAAIAaP///wAAAAMQAAAAIAAAAAQAAAAAAAAABwAAAHJhdGlvMzIAAAAGAAgABgAGAAAAAAABAJz///8AAAACEAAAABQAAAAEAAAAAAAAAAIAAABpZAAA0P///wAAAAFAAAAAyP///wAAAAIQAAAAIAAAAAQAAAAAAAAABQAAAGNvdW50AAAACAAMAAgABwAIAAAAAAAAASAAAAAQABQACAAAAAcADAAAABAAEAAAAAAAAAYQAAAAHAAAAAQAAAAAAAAABAAAAGZsYWcAAAAABAAEAAQAAAAAAAAA'}]
+created_by: b'parquet-cpp-arrow version 26.0.1'
+column_orders: [{1: {}}, {1: {}}, {1: {}}, {1: {}}, {1: {}}]
+  page of [b'flag'] at 4: header 35 bytes {'type': 0, 'uncompressed_page_size': 2, 'compressed_page_size': 2, 'data_page_header': {'num_values': 10, 'encoding': 0, 'definition_level_encoding': 3, 'repetition_level_encoding': 3, 'statistics': {'max': b'\x01', 'min': b'\x00', 'null_count': 0, 'max_value': b'\x01', 'min_value': b'\x00', 'is_max_value_exact': True, 'is_min_value_exact': True}}}, body 2 bytes: 0d03
+  page of [b'count'] at 41: header 47 bytes {'type': 0, 'uncompressed_page_size': 40, 'compressed_page_size': 40, 'data_page_header': {'num_values': 10, 'encoding': 0, 'definition_level_encoding': 3, 'repetition_level_encoding': 3, 'statistics': {'max': b'\t\x00\x00\x00', 'min': b'\x00\x00\x00\x00', 'null_count': 0, 'max_value': b'\t\x00\x00\x00', 'min_value': b'\x00\x00\x00\x00', 'is_max_value_exact': True, 'is_min_value_exact': True}}}, body 40 bytes: 00000000010000000200000003000000040000000500000006000000070000000800000009000000
+  page of [b'id'] at 128: header 65 bytes {'type': 0, 'uncompressed_page_size': 80, 'compressed_page_size': 80, 'data_page_header': {'num_values': 10, 'encoding': 0, 'definition_level_encoding': 3, 'repetition_level_encoding': 3, 'statistics': {'max': b'm\x00\x00\x00\x00\x00\x00\x00', 'min': b'd\x00\x00\x00\x00\x00\x00\x00', 'null_count': 0, 'max_value': b'm\x00\x00\x00\x00\x00\x00\x00', 'min_value': b'd\x00\x00\x00\x00\x00\x00\x00', 'is_max_value_exact': True, 'is_min_value_exact': True}}}, body 80 bytes: 6400000000000000650000000000000066000000000000006700000000000000680000000000000069000000000000006a000000000000006b000000000000006c000000000000006d00000000000000
+  page of [b'ratio32'] at 273: header 47 bytes {'type': 0, 'uncompressed_page_size': 40, 'compressed_page_size': 40, 'data_page_header': {'num_values': 10, 'encoding': 0, 'definition_level_encoding': 3, 'repetition_level_encoding': 3, 'statistics': {'max': b'\x00\x00\x10A', 'min': b'\x00\x00\x00\x80', 'null_count': 0, 'max_value': b'\x00\x00\x10A', 'min_value': b'\x00\x00\x00\x80', 'is_max_value_exact': True, 'is_min_value_exact': True}}}, body 40 bytes: 000000000000803f0000004000004040000080400000a0400000c0400000e0400000004100001041
+  page of [b'ratio'] at 360: header 65 bytes {'type': 0, 'uncompressed_page_size': 80, 'compressed_page_size': 80, 'data_page_header': {'num_values': 10, 'encoding': 0, 'definition_level_encoding': 3, 'repetition_level_encoding': 3, 'statistics': {'max': b'\x00\x00\x00\x00\x00\x00\x12@', 'min': b'\x00\x00\x00\x00\x00\x00\x00\x80', 'null_count': 0, 'max_value': b'\x00\x00\x00\x00\x00\x00\x12@', 'min_value': b'\x00\x00\x00\x00\x00\x00\x00\x80', 'is_max_value_exact': True, 'is_min_value_exact': True}}}, body 80 bytes: 0000000000000000000000000000e03f000000000000f03f000000000000f83f0000000000000040000000000000044000000000000008400000000000000c4000000000000010400000000000001240
+
+==== the same, with statistics off and no Arrow schema ====
+options: {'use_dictionary': False, 'compression': 'NONE', 'write_statistics': False, 'store_schema': False}
+file: 692 bytes, starts b'PAR1', ends b'PAR1', footer at 345, footer length 339
+version: 2
+schema:
+  {'repetition_type': 'REQUIRED', 'name': b'schema', 'num_children': 5}
+  {'type': 'BOOLEAN', 'repetition_type': 'REQUIRED', 'name': b'flag'}
+  {'type': 'INT32', 'repetition_type': 'REQUIRED', 'name': b'count'}
+  {'type': 'INT64', 'repetition_type': 'REQUIRED', 'name': b'id'}
+  {'type': 'FLOAT', 'repetition_type': 'REQUIRED', 'name': b'ratio32'}
+  {'type': 'DOUBLE', 'repetition_type': 'REQUIRED', 'name': b'ratio'}
+num_rows: 10
+row group 0:
+  column chunk: {'file_offset': 0}
+    meta_data: {'type': 'BOOLEAN', 'encodings': ['RLE', 'PLAIN'], 'path_in_schema': [b'flag'], 'codec': 0, 'num_values': 10, 'total_uncompressed_size': 21, 'total_compressed_size': 21, 'data_page_offset': 4, 'encoding_stats': [{1: 0, 2: 0, 3: 1}]}
+  column chunk: {'file_offset': 0}
+    meta_data: {'type': 'INT32', 'encodings': ['RLE', 'PLAIN'], 'path_in_schema': [b'count'], 'codec': 0, 'num_values': 10, 'total_uncompressed_size': 59, 'total_compressed_size': 59, 'data_page_offset': 25, 'encoding_stats': [{1: 0, 2: 0, 3: 1}]}
+  column chunk: {'file_offset': 0}
+    meta_data: {'type': 'INT64', 'encodings': ['RLE', 'PLAIN'], 'path_in_schema': [b'id'], 'codec': 0, 'num_values': 10, 'total_uncompressed_size': 101, 'total_compressed_size': 101, 'data_page_offset': 84, 'encoding_stats': [{1: 0, 2: 0, 3: 1}]}
+  column chunk: {'file_offset': 0}
+    meta_data: {'type': 'FLOAT', 'encodings': ['RLE', 'PLAIN'], 'path_in_schema': [b'ratio32'], 'codec': 0, 'num_values': 10, 'total_uncompressed_size': 59, 'total_compressed_size': 59, 'data_page_offset': 185, 'encoding_stats': [{1: 0, 2: 0, 3: 1}]}
+  column chunk: {'file_offset': 0}
+    meta_data: {'type': 'DOUBLE', 'encodings': ['RLE', 'PLAIN'], 'path_in_schema': [b'ratio'], 'codec': 0, 'num_values': 10, 'total_uncompressed_size': 101, 'total_compressed_size': 101, 'data_page_offset': 244, 'encoding_stats': [{1: 0, 2: 0, 3: 1}]}
+  total_byte_size: 341
+  num_rows: 10
+  file_offset: 4
+  total_compressed_size: 341
+created_by: b'parquet-cpp-arrow version 26.0.1'
+column_orders: [{1: {}}, {1: {}}, {1: {}}, {1: {}}, {1: {}}]
+  page of [b'flag'] at 4: header 19 bytes {'type': 0, 'uncompressed_page_size': 2, 'compressed_page_size': 2, 'data_page_header': {'num_values': 10, 'encoding': 0, 'definition_level_encoding': 3, 'repetition_level_encoding': 3, 'statistics': {}}}, body 2 bytes: 0d03
+  page of [b'count'] at 25: header 19 bytes {'type': 0, 'uncompressed_page_size': 40, 'compressed_page_size': 40, 'data_page_header': {'num_values': 10, 'encoding': 0, 'definition_level_encoding': 3, 'repetition_level_encoding': 3, 'statistics': {}}}, body 40 bytes: 00000000010000000200000003000000040000000500000006000000070000000800000009000000
+  page of [b'id'] at 84: header 21 bytes {'type': 0, 'uncompressed_page_size': 80, 'compressed_page_size': 80, 'data_page_header': {'num_values': 10, 'encoding': 0, 'definition_level_encoding': 3, 'repetition_level_encoding': 3, 'statistics': {}}}, body 80 bytes: 6400000000000000650000000000000066000000000000006700000000000000680000000000000069000000000000006a000000000000006b000000000000006c000000000000006d00000000000000
+  page of [b'ratio32'] at 185: header 19 bytes {'type': 0, 'uncompressed_page_size': 40, 'compressed_page_size': 40, 'data_page_header': {'num_values': 10, 'encoding': 0, 'definition_level_encoding': 3, 'repetition_level_encoding': 3, 'statistics': {}}}, body 40 bytes: 000000000000803f0000004000004040000080400000a0400000c0400000e0400000004100001041
+  page of [b'ratio'] at 244: header 21 bytes {'type': 0, 'uncompressed_page_size': 80, 'compressed_page_size': 80, 'data_page_header': {'num_values': 10, 'encoding': 0, 'definition_level_encoding': 3, 'repetition_level_encoding': 3, 'statistics': {}}}, body 80 bytes: 0000000000000000000000000000e03f000000000000f03f000000000000f83f0000000000000040000000000000044000000000000008400000000000000c4000000000000010400000000000001240
+
+==== no rows, written with write_table ====
+options: {'use_dictionary': False, 'compression': 'NONE', 'write_statistics': False, 'store_schema': False}
+file: 302 bytes, starts b'PAR1', ends b'PAR1', footer at 4, footer length 290
+version: 2
+schema:
+  {'repetition_type': 'REQUIRED', 'name': b'schema', 'num_children': 5}
+  {'type': 'BOOLEAN', 'repetition_type': 'REQUIRED', 'name': b'flag'}
+  {'type': 'INT32', 'repetition_type': 'REQUIRED', 'name': b'count'}
+  {'type': 'INT64', 'repetition_type': 'REQUIRED', 'name': b'id'}
+  {'type': 'FLOAT', 'repetition_type': 'REQUIRED', 'name': b'ratio32'}
+  {'type': 'DOUBLE', 'repetition_type': 'REQUIRED', 'name': b'ratio'}
+num_rows: 0
+row group 0:
+  column chunk: {'file_offset': 0}
+    meta_data: {'type': 'BOOLEAN', 'encodings': ['RLE'], 'path_in_schema': [b'flag'], 'codec': 0, 'num_values': 0, 'total_uncompressed_size': 0, 'total_compressed_size': 0, 'data_page_offset': 0, 'encoding_stats': []}
+  column chunk: {'file_offset': 0}
+    meta_data: {'type': 'INT32', 'encodings': ['RLE'], 'path_in_schema': [b'count'], 'codec': 0, 'num_values': 0, 'total_uncompressed_size': 0, 'total_compressed_size': 0, 'data_page_offset': 0, 'encoding_stats': []}
+  column chunk: {'file_offset': 0}
+    meta_data: {'type': 'INT64', 'encodings': ['RLE'], 'path_in_schema': [b'id'], 'codec': 0, 'num_values': 0, 'total_uncompressed_size': 0, 'total_compressed_size': 0, 'data_page_offset': 0, 'encoding_stats': []}
+  column chunk: {'file_offset': 0}
+    meta_data: {'type': 'FLOAT', 'encodings': ['RLE'], 'path_in_schema': [b'ratio32'], 'codec': 0, 'num_values': 0, 'total_uncompressed_size': 0, 'total_compressed_size': 0, 'data_page_offset': 0, 'encoding_stats': []}
+  column chunk: {'file_offset': 0}
+    meta_data: {'type': 'DOUBLE', 'encodings': ['RLE'], 'path_in_schema': [b'ratio'], 'codec': 0, 'num_values': 0, 'total_uncompressed_size': 0, 'total_compressed_size': 0, 'data_page_offset': 0, 'encoding_stats': []}
+  total_byte_size: 0
+  num_rows: 0
+  file_offset: 0
+  total_compressed_size: 0
+created_by: b'parquet-cpp-arrow version 26.0.1'
+column_orders: [{1: {}}, {1: {}}, {1: {}}, {1: {}}, {1: {}}]
+
+==== no rows, a ParquetWriter closed with nothing written ====
+options: {'use_dictionary': False, 'compression': 'NONE', 'write_statistics': False, 'store_schema': False}
+file: 143 bytes, starts b'PAR1', ends b'PAR1', footer at 4, footer length 131
+version: 2
+schema:
+  {'repetition_type': 'REQUIRED', 'name': b'schema', 'num_children': 5}
+  {'type': 'BOOLEAN', 'repetition_type': 'REQUIRED', 'name': b'flag'}
+  {'type': 'INT32', 'repetition_type': 'REQUIRED', 'name': b'count'}
+  {'type': 'INT64', 'repetition_type': 'REQUIRED', 'name': b'id'}
+  {'type': 'FLOAT', 'repetition_type': 'REQUIRED', 'name': b'ratio32'}
+  {'type': 'DOUBLE', 'repetition_type': 'REQUIRED', 'name': b'ratio'}
+num_rows: 0
+created_by: b'parquet-cpp-arrow version 26.0.1'
+column_orders: [{1: {}}, {1: {}}, {1: {}}, {1: {}}, {1: {}}]
+
+==== 50,000 rows, default page size ====
+options: {'use_dictionary': False, 'compression': 'NONE', 'write_statistics': False, 'store_schema': False}
+file: 400217 bytes, starts b'PAR1', ends b'PAR1', footer at 400079, footer length 130
+version: 2
+schema:
+  {'repetition_type': 'REQUIRED', 'name': b'schema', 'num_children': 1}
+  {'type': 'INT64', 'repetition_type': 'REQUIRED', 'name': b'id'}
+num_rows: 50000
+row group 0:
+  column chunk: {'file_offset': 0}
+    meta_data: {'type': 'INT64', 'encodings': ['RLE', 'PLAIN'], 'path_in_schema': [b'id'], 'codec': 0, 'num_values': 50000, 'total_uncompressed_size': 400075, 'total_compressed_size': 400075, 'data_page_offset': 4, 'encoding_stats': [{1: 0, 2: 0, 3: 3}]}
+  total_byte_size: 400075
+  num_rows: 50000
+  file_offset: 4
+  total_compressed_size: 400075
+created_by: b'parquet-cpp-arrow version 26.0.1'
+column_orders: [{1: {}}]
+  page of [b'id'] at 4: header 25 bytes {'type': 0, 'uncompressed_page_size': 160000, 'compressed_page_size': 160000, 'data_page_header': {'num_values': 20000, 'encoding': 0, 'definition_level_encoding': 3, 'repetition_level_encoding': 3, 'statistics': {}}}, body 160000 bytes: 000000000000000001000000000000000200000000000000...
+  page of [b'id'] at 160029: header 25 bytes {'type': 0, 'uncompressed_page_size': 160000, 'compressed_page_size': 160000, 'data_page_header': {'num_values': 20000, 'encoding': 0, 'definition_level_encoding': 3, 'repetition_level_encoding': 3, 'statistics': {}}}, body 160000 bytes: 204e000000000000214e000000000000224e000000000000...
+  page of [b'id'] at 320054: header 25 bytes {'type': 0, 'uncompressed_page_size': 80000, 'compressed_page_size': 80000, 'data_page_header': {'num_values': 10000, 'encoding': 0, 'definition_level_encoding': 3, 'repetition_level_encoding': 3, 'statistics': {}}}, body 80000 bytes: 409c000000000000419c000000000000429c000000000000...
+
+==== two columns with the same name ====
+written: 783 bytes
+read back: ERROR ArrowInvalid: Multiple matches for FieldRef.Name(same) in same: int64
+same: int64
+__fragment_index: int32
+__batch_index: int32
+__last_in_fragment: bool
+__filename: string
+
+==== defaults of pyarrow.parquet.write_table that matter here ====
+row_group_size = None
+version = '2.6'
+use_dictionary = True
+compression = 'snappy'
+write_statistics = True
+data_page_size = None
+data_page_version = '1.0'
+write_page_checksum = False
+write_page_index = False
+store_schema = True

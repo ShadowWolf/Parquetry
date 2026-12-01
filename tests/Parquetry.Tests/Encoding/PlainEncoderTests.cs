@@ -1,0 +1,175 @@
+using System.Buffers;
+using Parquetry.Encoding;
+using Parquetry.Memory;
+using Xunit;
+
+namespace Parquetry.Tests.Encoding;
+
+/// <summary>
+/// Checks the PLAIN encoding. In the tests whose names end in
+/// "match_pyarrow", the expected bytes are the pages pyarrow wrote for the
+/// same values, saved in docs/research/pyarrow-parity/flat_file_output.txt.
+/// </summary>
+public class PlainEncoderTests
+{
+    /// <summary>Booleans take one bit each, the first in the lowest bit.</summary>
+    [Fact]
+    public void Booleans_match_pyarrow()
+    {
+        bool[] values = [true, false, true, true, false, false, false, false, true, true];
+
+        Assert.Equal("0D03", Encode<bool>(values));
+        Assert.Equal(2, PlainEncoder.ByteCount<bool>(values.Length));
+    }
+
+    /// <summary>32-bit integers take four bytes each, lowest byte first.</summary>
+    [Fact]
+    public void Int32_values_match_pyarrow()
+    {
+        int[] values = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+
+        Assert.Equal(
+            "00000000010000000200000003000000040000000500000006000000070000000800000009000000",
+            Encode<int>(values));
+        Assert.Equal(40, PlainEncoder.ByteCount<int>(values.Length));
+    }
+
+    /// <summary>64-bit integers take eight bytes each, lowest byte first.</summary>
+    [Fact]
+    public void Int64_values_match_pyarrow()
+    {
+        long[] values = [100, 101, 102, 103, 104, 105, 106, 107, 108, 109];
+
+        Assert.Equal(
+            "6400000000000000650000000000000066000000000000006700000000000000680000000000000069000000000000006A000000000000006B000000000000006C000000000000006D00000000000000",
+            Encode<long>(values));
+        Assert.Equal(80, PlainEncoder.ByteCount<long>(values.Length));
+    }
+
+    /// <summary>32-bit floating-point numbers take four bytes each.</summary>
+    [Fact]
+    public void Float_values_match_pyarrow()
+    {
+        float[] values = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+
+        Assert.Equal(
+            "000000000000803F0000004000004040000080400000A0400000C0400000E0400000004100001041",
+            Encode<float>(values));
+        Assert.Equal(40, PlainEncoder.ByteCount<float>(values.Length));
+    }
+
+    /// <summary>64-bit floating-point numbers take eight bytes each.</summary>
+    [Fact]
+    public void Double_values_match_pyarrow()
+    {
+        double[] values = [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5];
+
+        Assert.Equal(
+            "0000000000000000000000000000E03F000000000000F03F000000000000F83F0000000000000040000000000000044000000000000008400000000000000C4000000000000010400000000000001240",
+            Encode<double>(values));
+        Assert.Equal(80, PlainEncoder.ByteCount<double>(values.Length));
+    }
+
+    /// <summary>
+    /// A last byte that is not full has zeros in its unused bits, and a
+    /// count that is a multiple of eight adds no extra byte.
+    /// </summary>
+    [Theory]
+    [InlineData(1, "01")]
+    [InlineData(7, "7F")]
+    [InlineData(8, "FF")]
+    [InlineData(9, "FF01")]
+    [InlineData(16, "FFFF")]
+    public void Booleans_fill_whole_bytes(int count, string expected)
+    {
+        var values = Enumerable.Repeat(true, count).ToArray();
+
+        Assert.Equal(expected, Encode<bool>(values));
+        Assert.Equal(expected.Length / 2, PlainEncoder.ByteCount<bool>(count));
+    }
+
+    /// <summary>
+    /// A bool that holds a byte other than 1 for true is still written as
+    /// one bit.
+    /// </summary>
+    [Fact]
+    public void Boolean_with_an_unusual_byte_is_one_bit()
+    {
+        byte[] raw = [2, 0, 255];
+        var values = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, bool>(raw);
+
+        var output = new ArrayBufferWriter<byte>();
+        PlainEncoder.Write(values, output);
+
+        Assert.Equal("05", Convert.ToHexString(output.WrittenSpan));
+    }
+
+    /// <summary>
+    /// The path used on a big-endian processor gives the same bytes as the
+    /// path used on a little-endian one.
+    /// </summary>
+    [Fact]
+    public void Writing_numbers_one_by_one_gives_the_same_bytes()
+    {
+        int[] ints = [0, 1, -1, int.MinValue, int.MaxValue, 0x01020304];
+        long[] longs = [0, 1, -1, long.MinValue, long.MaxValue, 0x0102030405060708];
+        float[] floats = [0f, -0f, 1.5f, float.NaN, float.NegativeInfinity, float.Epsilon];
+        double[] doubles = [0d, -0d, 1.5, double.NaN, double.NegativeInfinity, double.Epsilon];
+
+        Assert.Equal(Encode<int>(ints), EncodeOneByOne<int>(ints));
+        Assert.Equal(Encode<long>(longs), EncodeOneByOne<long>(longs));
+        Assert.Equal(Encode<float>(floats), EncodeOneByOne<float>(floats));
+        Assert.Equal(Encode<double>(doubles), EncodeOneByOne<double>(doubles));
+        Assert.Equal("04030201", EncodeOneByOne<int>([0x01020304]));
+        Assert.Equal("0807060504030201", EncodeOneByOne<long>([0x0102030405060708]));
+    }
+
+    /// <summary>
+    /// Values are written whole when the output hands out memory in pieces
+    /// that end in the middle of a value.
+    /// </summary>
+    [Fact]
+    public void Values_cross_the_pieces_of_the_output()
+    {
+        var longs = Enumerable.Range(0, 5000).Select(index => index * 1_000_003L).ToArray();
+        var bools = Enumerable.Range(0, 100_000).Select(index => index % 3 == 0).ToArray();
+
+        using var longOutput = new SegmentedBuffer(new BufferPool());
+        longOutput.GetSpan(3);
+        longOutput.Advance(3);
+        PlainEncoder.Write<long>(longs, longOutput);
+
+        using var boolOutput = new SegmentedBuffer(new BufferPool());
+        PlainEncoder.Write<bool>(bools, boolOutput);
+
+        Assert.False(longOutput.AsSequence().IsSingleSegment);
+        Assert.Equal(Encode<long>(longs), Convert.ToHexString(longOutput.AsSequence().Slice(3).ToArray()));
+        Assert.False(boolOutput.AsSequence().IsSingleSegment);
+        Assert.Equal(Encode<bool>(bools), Convert.ToHexString(boolOutput.AsSequence().ToArray()));
+    }
+
+    /// <summary>A type that is not a column type is refused.</summary>
+    [Fact]
+    public void Type_that_is_not_a_column_type_is_refused()
+    {
+        Assert.Throws<NotSupportedException>(() => PlainEncoder.Write<short>([1], new ArrayBufferWriter<byte>()));
+        Assert.Throws<NotSupportedException>(() => PlainEncoder.ByteCount<short>(1));
+        Assert.Throws<NotSupportedException>(() => PlainEncoder.WriteNumbersOneByOne<bool>([true], new ArrayBufferWriter<byte>()));
+    }
+
+    private static string Encode<TValue>(ReadOnlySpan<TValue> values)
+        where TValue : unmanaged
+    {
+        var output = new ArrayBufferWriter<byte>();
+        PlainEncoder.Write(values, output);
+        return Convert.ToHexString(output.WrittenSpan);
+    }
+
+    private static string EncodeOneByOne<TValue>(ReadOnlySpan<TValue> values)
+        where TValue : unmanaged
+    {
+        var output = new ArrayBufferWriter<byte>();
+        PlainEncoder.WriteNumbersOneByOne(values, output);
+        return Convert.ToHexString(output.WrittenSpan);
+    }
+}

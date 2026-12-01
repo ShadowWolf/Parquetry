@@ -17,7 +17,22 @@ that its files are correct.
 | Benchmarks | Throughput and allocation, compared with `Parquet.Net` and `ParquetSharp`. | `Parquetry.Benchmarks` |
 
 `Parquetry.Tests` and `Parquetry.Interop.Tests` exist. Each other project is
-added by the milestone that first needs it.
+added by the milestone that first needs it. `tests/Shared` holds row types
+and hand-written shredders that both projects compile.
+
+## Unit tests on a whole file
+
+Some unit tests take a file apart with a small Thrift reader that is part of
+the test project, in `tests/Parquetry.Tests/Support`. They compare the footer
+and each page header, field by field, with what pyarrow writes for the same
+rows, and they decode the values of every page. A wrong size or count in the
+footer fails these tests even where no reader looks at the field. The sizes
+and positions are not pyarrow's numbers. Each page header is two bytes
+shorter than pyarrow's, because it has no empty statistics entry, and every
+size and position after it follows from that.
+
+The expected fields and bytes come from the program
+`docs/research/pyarrow-parity/flat_file.py` and its saved output.
 
 ## Reader tests
 
@@ -73,15 +88,18 @@ whether the column can hold nulls. The other readers do not report that, so
 only pyarrow checks that a column the library writes as required is marked
 required in the file.
 
+`FlatFileTests.cs` holds the reader tests for the files the library writes.
+
 `ReaderSetupTests.cs` checks the setup itself with small files that pyarrow
 writes in the Python container. The known-good file holds the values that a
 faulty setup is most likely to change: nulls, the smallest and largest
 32-bit and 64-bit integers, an integer that a JSON number cannot hold
-exactly, NaN, negative zero, the infinities, an empty string, a string with a
-line break, and text outside ASCII. Every reader must return the values that
-were written, and must report an error about the file when the file is cut
-short. A column of a type the setup does not know must come back marked as
-unknown. A fault in the server must not be reported as a reader's error.
+exactly, NaN, negative zero, the infinities, a 32-bit floating-point number,
+an empty string, a string with a line break, and text outside ASCII. Every
+reader must return the values that were written, and must report an error
+about the file when the file is cut short. A column of a type the setup does
+not know must come back marked as unknown. A fault in the server must not be
+reported as a reader's error.
 Every other reader test relies on these.
 
 The reasons for this design are in the decision record
@@ -118,10 +136,10 @@ The reasons for this design are in the decision record
 ### Adding a type
 
 The setup knows only the types the tests have used so far: `bool`, `int32`,
-`int64`, `float64`, and `string`. A column of any other type comes back with
-its kind marked as unknown and its values as text, and a test that expects a
-known kind fails on the kind. A feature that writes a new type adds it in
-each of these places:
+`int64`, `float32`, `float64`, and `string`. A column of any other type comes
+back with its kind marked as unknown and its values as text, and a test that
+expects a known kind fails on the kind. A feature that writes a new type adds
+it in each of these places:
 
 1. `Containers/reader_server.py`: the list of kinds in the comment at the
    top, and the table `ENCODERS`, which turns a value into text.
