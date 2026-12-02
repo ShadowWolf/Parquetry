@@ -122,6 +122,45 @@ public class PlainEncoderTests
         Assert.Equal(Encode<double>(doubles), EncodeOneByOne<double>(doubles));
         Assert.Equal("04030201", EncodeOneByOne<int>([0x01020304]));
         Assert.Equal("0807060504030201", EncodeOneByOne<long>([0x0102030405060708]));
+
+        // One value of each type shows that it is written at its own size.
+        Assert.Equal("0000C03F", EncodeOneByOne<float>([1.5f]));
+        Assert.Equal("000000000000F83F", EncodeOneByOne<double>([1.5]));
+    }
+
+    /// <summary>
+    /// The path used on a big-endian processor fills each piece of memory
+    /// the output hands out with whole values, and asks for a piece once.
+    /// </summary>
+    [Fact]
+    public void Writing_numbers_one_by_one_fills_each_piece_of_the_output()
+    {
+        var ints = Enumerable.Range(0, 100).Select(index => index * 1_000_003).ToArray();
+        var doubles = Enumerable.Range(0, 100).Select(index => index / 7d).ToArray();
+
+        // A piece of 30 bytes holds 7 int values or 3 double values, with
+        // bytes left over.
+        var intOutput = new PieceWriter(pieceSize: 30);
+        PlainEncoder.WriteNumbersOneByOne<int>(ints, intOutput);
+        var doubleOutput = new PieceWriter(pieceSize: 30);
+        PlainEncoder.WriteNumbersOneByOne<double>(doubles, doubleOutput);
+
+        Assert.Equal(Encode<int>(ints), Convert.ToHexString(intOutput.Written));
+        Assert.Equal(15, intOutput.PieceCount);
+        Assert.Equal(Encode<double>(doubles), Convert.ToHexString(doubleOutput.Written));
+        Assert.Equal(34, doubleOutput.PieceCount);
+    }
+
+    /// <summary>
+    /// An output that hands out less memory than one value takes is refused.
+    /// </summary>
+    [Fact]
+    public void Writing_numbers_one_by_one_refuses_a_piece_smaller_than_a_value()
+    {
+        Assert.Throws<InvalidOperationException>(
+            () => PlainEncoder.WriteNumbersOneByOne<int>([1], new PieceWriter(pieceSize: 3)));
+        Assert.Throws<InvalidOperationException>(
+            () => PlainEncoder.WriteNumbersOneByOne<double>([1], new PieceWriter(pieceSize: 7)));
     }
 
     /// <summary>
@@ -155,6 +194,36 @@ public class PlainEncoderTests
         Assert.Throws<NotSupportedException>(() => PlainEncoder.Write<short>([1], new ArrayBufferWriter<byte>()));
         Assert.Throws<NotSupportedException>(() => PlainEncoder.ByteCount<short>(1));
         Assert.Throws<NotSupportedException>(() => PlainEncoder.WriteNumbersOneByOne<bool>([true], new ArrayBufferWriter<byte>()));
+    }
+
+    /// <summary>
+    /// An output that hands out memory in pieces of one size, whatever size
+    /// is asked for.
+    /// </summary>
+    private sealed class PieceWriter(int pieceSize) : IBufferWriter<byte>
+    {
+        private readonly byte[] _piece = new byte[pieceSize];
+        private readonly MemoryStream _written = new();
+
+        /// <summary>The number of times a piece was asked for.</summary>
+        public int PieceCount { get; private set; }
+
+        /// <summary>The bytes written so far.</summary>
+        public byte[] Written => _written.ToArray();
+
+        public void Advance(int count) => _written.Write(_piece, 0, count);
+
+        public Memory<byte> GetMemory(int sizeHint = 0)
+        {
+            PieceCount++;
+            return _piece;
+        }
+
+        public Span<byte> GetSpan(int sizeHint = 0)
+        {
+            PieceCount++;
+            return _piece;
+        }
     }
 
     private static string Encode<TValue>(ReadOnlySpan<TValue> values)

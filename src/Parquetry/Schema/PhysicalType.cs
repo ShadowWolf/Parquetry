@@ -37,31 +37,15 @@ internal static class PhysicalTypes
     public static PhysicalType Of<TValue>()
         where TValue : unmanaged
     {
-        if (typeof(TValue) == typeof(bool))
+        // The runtime does not box the value to match it.
+        return default(TValue) switch
         {
-            return PhysicalType.Boolean;
-        }
-
-        if (typeof(TValue) == typeof(int))
-        {
-            return PhysicalType.Int32;
-        }
-
-        if (typeof(TValue) == typeof(long))
-        {
-            return PhysicalType.Int64;
-        }
-
-        if (typeof(TValue) == typeof(float))
-        {
-            return PhysicalType.Float;
-        }
-
-        if (typeof(TValue) == typeof(double))
-        {
-            return PhysicalType.Double;
-        }
-
-        throw new NotSupportedException($"Values of type {typeof(TValue)} cannot be stored in a column.");
+            bool => PhysicalType.Boolean,
+            int => PhysicalType.Int32,
+            long => PhysicalType.Int64,
+            float => PhysicalType.Float,
+            double => PhysicalType.Double,
+            _ => throw new NotSupportedException($"Values of type {typeof(TValue)} cannot be stored in a column."),
+        };
     }
 }

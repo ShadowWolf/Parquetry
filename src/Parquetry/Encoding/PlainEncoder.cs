@@ -47,52 +47,70 @@ internal static class PlainEncoder
     }
 
     /// <summary>
-    /// Appends numbers one value at a time. This gives the same bytes as
-    /// <see cref="Write"/> on any processor.
+    /// Appends numbers, converting one value at a time. This gives the same
+    /// bytes as <see cref="Write"/> on any processor.
     /// </summary>
     internal static void WriteNumbersOneByOne<TValue>(ReadOnlySpan<TValue> values, IBufferWriter<byte> output)
         where TValue : unmanaged
     {
+        // A floating-point number is written as the integer that has the
+        // same bits.
         switch (PhysicalTypes.Of<TValue>())
         {
-            case PhysicalType.Int32:
-                foreach (var value in MemoryMarshal.Cast<TValue, int>(values))
-                {
-                    BinaryPrimitives.WriteInt32LittleEndian(output.GetSpan(4), value);
-                    output.Advance(4);
-                }
-
+            case PhysicalType.Int32 or PhysicalType.Float:
+                WriteLittleEndian(MemoryMarshal.Cast<TValue, int>(values), output);
                 break;
 
-            case PhysicalType.Int64:
-                foreach (var value in MemoryMarshal.Cast<TValue, long>(values))
-                {
-                    BinaryPrimitives.WriteInt64LittleEndian(output.GetSpan(8), value);
-                    output.Advance(8);
-                }
-
-                break;
-
-            case PhysicalType.Float:
-                foreach (var value in MemoryMarshal.Cast<TValue, float>(values))
-                {
-                    BinaryPrimitives.WriteSingleLittleEndian(output.GetSpan(4), value);
-                    output.Advance(4);
-                }
-
-                break;
-
-            case PhysicalType.Double:
-                foreach (var value in MemoryMarshal.Cast<TValue, double>(values))
-                {
-                    BinaryPrimitives.WriteDoubleLittleEndian(output.GetSpan(8), value);
-                    output.Advance(8);
-                }
-
+            case PhysicalType.Int64 or PhysicalType.Double:
+                WriteLittleEndian(MemoryMarshal.Cast<TValue, long>(values), output);
                 break;
 
             default:
                 throw new NotSupportedException($"Values of type {typeof(TValue)} are not numbers.");
+        }
+    }
+
+    private static void WriteLittleEndian(ReadOnlySpan<int> values, IBufferWriter<byte> output)
+    {
+        while (!values.IsEmpty)
+        {
+            // Fills each piece of memory the output hands out with as many
+            // whole values as it holds.
+            var span = output.GetSpan(sizeof(int));
+            var count = Math.Min(values.Length, span.Length / sizeof(int));
+            ThrowIfNoRoom(count);
+            for (var index = 0; index < count; index++)
+            {
+                BinaryPrimitives.WriteInt32LittleEndian(span[(index * sizeof(int))..], values[index]);
+            }
+
+            output.Advance(count * sizeof(int));
+            values = values[count..];
+        }
+    }
+
+    private static void WriteLittleEndian(ReadOnlySpan<long> values, IBufferWriter<byte> output)
+    {
+        while (!values.IsEmpty)
+        {
+            var span = output.GetSpan(sizeof(long));
+            var count = Math.Min(values.Length, span.Length / sizeof(long));
+            ThrowIfNoRoom(count);
+            for (var index = 0; index < count; index++)
+            {
+                BinaryPrimitives.WriteInt64LittleEndian(span[(index * sizeof(long))..], values[index]);
+            }
+
+            output.Advance(count * sizeof(long));
+            values = values[count..];
+        }
+    }
+
+    private static void ThrowIfNoRoom(int valueCount)
+    {
+        if (valueCount == 0)
+        {
+            throw new InvalidOperationException("The output gave less memory than one value takes.");
         }
     }
 

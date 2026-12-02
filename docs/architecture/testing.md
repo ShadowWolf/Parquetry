@@ -34,6 +34,36 @@ size and position after it follows from that.
 The expected fields and bytes come from the program
 `docs/research/pyarrow-parity/flat_file.py` and its saved output.
 
+## Big-endian processors
+
+A Parquet file holds numbers with the lowest byte first. Almost every
+processor .NET runs on stores them that way, and there the library copies a
+page of numbers as it is. A big-endian processor stores the highest byte
+first, and there the library converts each value. .NET runs on one such
+platform, Linux on IBM Z, which Docker calls `s390x`.
+
+The unit tests call the converting path directly and compare its bytes with
+the copying path, so they check it on any machine. That comparison cannot
+catch every fault. A `double` written as two 32-bit halves, for example,
+gives the right bytes on a little-endian processor and the wrong ones on a
+big-endian processor. Only a run on a big-endian processor shows such a
+fault.
+
+Continuous integration has no big-endian run. Docker can emulate one on any
+machine. Build the unit tests, then run them in an `s390x` container:
+
+```
+dotnet build
+docker run --rm --platform linux/s390x \
+  -v "$PWD/tests/Parquetry.Tests/bin/Debug/net10.0:/app:ro" \
+  registry.access.redhat.com/ubi9/dotnet-100-runtime:latest \
+  dotnet /app/Parquetry.Tests.dll -noColor
+```
+
+The run takes a few seconds once the image is downloaded. It is worth doing
+after a change to `PlainEncoder` or to any other code that writes numbers
+as bytes.
+
 ## Reader tests
 
 Every feature that changes what goes into a file has reader tests. A test

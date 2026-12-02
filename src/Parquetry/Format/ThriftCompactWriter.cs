@@ -156,6 +156,9 @@ internal ref struct ThriftCompactWriter(IBufferWriter<byte> output)
         _output.Advance(1);
     }
 
+    // A varint, the protocol's name for a variable-length integer, is written
+    // seven bits to a byte, lowest bits first. Every byte but the last has
+    // its top bit set.
     private void WriteVarint(ulong value)
     {
         var span = _output.GetSpan(10);
