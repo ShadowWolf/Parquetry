@@ -174,11 +174,18 @@ writer is disposed without that call, it aborts the destination.
 | S3 | The multipart upload is cancelled and its parts are removed. |
 | A stream | The bytes already written remain, and the caller decides what to do with them. |
 
+The writer never closes a stream the caller gave it. `CompleteAsync` flushes
+the stream after the last byte of the file. The writer does not use the
+stream's position or length, so the stream need not be able to seek, and a
+file can follow other bytes in a stream. The decision record is
+[the writer leaves a caller's stream open](../adr/0045-writer-leaves-a-stream-open.md).
+
 If the process ends before the abort runs, an S3 upload is left incomplete and
 its parts are billed until they are removed. A bucket lifecycle rule that
 aborts incomplete multipart uploads covers this case.
 
-Two points are not yet decided: what state the writer is in after `FlushAsync`
-or `CompleteAsync` fails or is cancelled, and whether the writer closes a
-stream the caller gave it. Both are listed in the
-[architecture overview](README.md#open-questions).
+One point is not yet decided: what state the writer is in after `FlushAsync`
+or `CompleteAsync` fails or is cancelled. It is listed in the
+[architecture overview](README.md#open-questions). Until it is decided, a
+`CompleteAsync` that fails or is cancelled ends the write. Every later call
+except `DisposeAsync` raises an error.

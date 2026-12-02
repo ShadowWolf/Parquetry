@@ -135,9 +135,26 @@ decision record on
 uv run --no-project --with pyarrow==26.0.1 python docs/research/pyarrow-parity/arrow_schema_key.py
 ```
 
+## What pyarrow writes for a flat file
+
+`pyarrow-parity/flat_file.py` writes files of required `bool`, 32-bit and
+64-bit integer, and 32-bit and 64-bit floating-point columns with pyarrow,
+with PLAIN encoding and no compression. It prints every field of each footer
+and page header, and the bytes of each small page. The cases include a file
+of ten rows with statistics on and off, a file with no rows written in two
+ways, a file of 50,000 rows, and a file with two columns of the same name.
+Its output from 2026-12-01 is saved as
+`flat_file_output.txt`. The unit tests in
+`tests/Parquetry.Tests/FlatFileStructureTests.cs` compare Parquetry's files
+with it.
+
+```
+uv run --no-project --with pyarrow==26.0.1 python docs/research/pyarrow-parity/flat_file.py
+```
+
 ## Output files
 
 The pyarrow programs write small Parquet files to the folder they are run
-from and overwrite or remove them. `arrow_schema_key.py` is the exception and
-writes nothing to disk. Each `run.sh` writes its test files to a temp
-folder. None of these files is kept in the repository.
+from and overwrite or remove them. `arrow_schema_key.py` and `flat_file.py`
+are the exceptions and write nothing to disk. Each `run.sh` writes its test
+files to a temp folder. None of these files is kept in the repository.

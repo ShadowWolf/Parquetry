@@ -94,6 +94,9 @@ public sealed class ByteArrayColumnBuffer                // strings and bytes
 }
 ```
 
+A buffer starts with room for 256 values and doubles until it holds a page,
+so that a file with many columns and few rows uses little memory.
+
 The buffers are sealed and typed so that appending a value involves no boxing
 and no interface call. Strings are converted to UTF-8 directly into pooled
 memory, without creating a byte array per string.
@@ -127,6 +130,27 @@ value" entry to every column under that list.
 
 The cost per row is one virtual call to `Shred`. Everything inside can be
 inlined by the runtime.
+
+## Shredders written by hand
+
+The generator comes with the "Source generator" milestone. Until then a
+shredder is written by hand, as a class that derives from `RowShredder<T>`.
+`tests/Shared/FlatRow.cs` has one.
+
+The writer is given a `RowTypeInfo<T>`, which holds the schema of the row
+type and a function that creates its shredder. The function receives the
+writer's column buffers, and the shredder takes the buffer of each column by
+the column's position in the schema. Asking for a buffer of the wrong type
+for a column raises an error when the writer is created.
+
+A schema needs at least one column. Two columns cannot have the same name,
+and a name has to be valid text.
+
+If a shredder raises an error, the write ends, as it does for
+[a value that cannot be written](public-api.md#errors-while-writing). When
+the writer is completed, it checks that every column has as many values as
+there were rows. If not, it raises an error that names the column, and writes
+nothing.
 
 ## Registering types
 

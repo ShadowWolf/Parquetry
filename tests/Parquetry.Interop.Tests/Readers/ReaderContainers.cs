@@ -3,7 +3,6 @@ using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
@@ -125,7 +124,7 @@ public sealed class ReaderContainers : IAsyncLifetime
         if (response.StatusCode != HttpStatusCode.OK)
         {
             throw new InvalidOperationException(
-                $"The Python container answered {(int)response.StatusCode} for the file '{name}': {Encoding.UTF8.GetString(body)}");
+                $"The Python container answered {(int)response.StatusCode} for the file '{name}': {System.Text.Encoding.UTF8.GetString(body)}");
         }
 
         return body;
@@ -308,7 +307,7 @@ public sealed class ReaderContainers : IAsyncLifetime
         foreach (var path in Directory.EnumerateFiles(ContainersDirectory, "*", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
         {
             var name = Path.GetRelativePath(ContainersDirectory, path).Replace('\\', '/');
-            hash.AppendData(Encoding.UTF8.GetBytes(name + "\n"));
+            hash.AppendData(System.Text.Encoding.UTF8.GetBytes(name + "\n"));
             hash.AppendData(File.ReadAllBytes(path));
         }
 
@@ -348,6 +347,7 @@ public sealed class ReaderContainers : IAsyncLifetime
         "int32" => ColumnKind.Int32,
         "int64" => ColumnKind.Int64,
         "float64" => ColumnKind.Float64,
+        "float32" => ColumnKind.Float32,
         "string" => ColumnKind.String,
         _ => ColumnKind.Unknown,
     };
@@ -381,7 +381,29 @@ public sealed class ReaderContainers : IAsyncLifetime
                 "-inf" => double.NegativeInfinity,
                 _ => double.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture),
             },
+            ColumnKind.Float32 => text switch
+            {
+                "nan" => float.NaN,
+                "inf" => float.PositiveInfinity,
+                "-inf" => float.NegativeInfinity,
+                _ => ParseFloat32(text),
+            },
             _ => text,
         };
+    }
+
+    /// <summary>
+    /// Parses the text of a 64-bit number that must equal a 32-bit one.
+    /// </summary>
+    private static float ParseFloat32(string text)
+    {
+        var wide = double.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture);
+        var narrow = (float)wide;
+        if (narrow != wide)
+        {
+            throw new FormatException($"'{text}' is not a 32-bit floating-point value.");
+        }
+
+        return narrow;
     }
 }
