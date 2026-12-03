@@ -1,6 +1,6 @@
 # The reader container for Spark 3.5. The build context is the
 # Containers folder.
-FROM apache/spark:3.5.9-java17-python3
+FROM apache/spark:3.5.10-java17-python3
 
 COPY reader_server.py spark_reader.py /opt/reader/
 
