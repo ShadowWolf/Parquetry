@@ -1,5 +1,6 @@
 using System.Buffers;
 using System.Runtime.CompilerServices;
+using System.Text;
 
 namespace Parquetry.Format;
 
@@ -88,10 +89,10 @@ internal ref struct ThriftCompactWriter(IBufferWriter<byte> output)
     public void WriteStringField(short id, string value)
     {
         WriteFieldHeader(id, ThriftType.Binary);
-        var length = System.Text.Encoding.UTF8.GetByteCount(value);
+        var length = Encoding.UTF8.GetByteCount(value);
         WriteVarint((uint)length);
         var span = _output.GetSpan(length);
-        _output.Advance(System.Text.Encoding.UTF8.GetBytes(value, span));
+        _output.Advance(Encoding.UTF8.GetBytes(value, span));
     }
 
     /// <summary>

@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Globalization;
+using System.Text;
 
 namespace Parquetry.Tests.Support;
 
@@ -47,7 +48,7 @@ internal static class ThriftCompactReader
         Dictionary<short, object> fields =>
             "{" + string.Join(", ", fields.OrderBy(field => field.Key).Select(field => $"{field.Key}: {Describe(field.Value)}")) + "}",
         List<object> items => "[" + string.Join(", ", items.Select(Describe)) + "]",
-        byte[] bytes => "\"" + System.Text.Encoding.UTF8.GetString(bytes) + "\"",
+        byte[] bytes => "\"" + Encoding.UTF8.GetString(bytes) + "\"",
         IFormattable number => number.ToString(null, CultureInfo.InvariantCulture),
         _ => value.ToString()!,
     };

@@ -1,7 +1,6 @@
 using System.Runtime.CompilerServices;
 using Parquetry.Format;
 using Parquetry.Memory;
-using Parquetry.Schema;
 
 namespace Parquetry.Shredding;
 
@@ -19,18 +18,8 @@ internal static class PageLimits
 /// </summary>
 internal abstract class ColumnBuffer : IDisposable
 {
-    /// <summary>
-    /// Creates the buffer for a column, typed by the column's Parquet type.
-    /// </summary>
-    public static ColumnBuffer Create(ColumnChunkWriter writer, BufferPool pool) => writer.Column.Type switch
-    {
-        PhysicalType.Boolean => new ColumnBuffer<bool>(writer, pool),
-        PhysicalType.Int32 => new ColumnBuffer<int>(writer, pool),
-        PhysicalType.Int64 => new ColumnBuffer<long>(writer, pool),
-        PhysicalType.Float => new ColumnBuffer<float>(writer, pool),
-        PhysicalType.Double => new ColumnBuffer<double>(writer, pool),
-        _ => throw new NotSupportedException($"Columns of type {writer.Column.Type} cannot be written."),
-    };
+    /// <summary>The writer the buffer's pages go to.</summary>
+    public abstract ColumnChunkWriter Writer { get; }
 
     /// <summary>
     /// Writes the buffered values as a page. Does nothing if there are
@@ -51,7 +40,7 @@ internal sealed class ColumnBuffer<TValue> : ColumnBuffer
     /// <summary>The number of values the buffer has room for at first.</summary>
     internal const int InitialCapacity = 256;
 
-    private readonly ColumnChunkWriter _writer;
+    private readonly ColumnChunkWriter<TValue> _writer;
     private readonly BufferPool _pool;
     private TValue[] _values;
     private int _count;
@@ -60,13 +49,16 @@ internal sealed class ColumnBuffer<TValue> : ColumnBuffer
     private int _limit;
 
     /// <summary>Creates a buffer that writes its pages to <paramref name="writer"/>.</summary>
-    public ColumnBuffer(ColumnChunkWriter writer, BufferPool pool)
+    public ColumnBuffer(ColumnChunkWriter<TValue> writer, BufferPool pool)
     {
         _writer = writer;
         _pool = pool;
         _values = pool.Rent<TValue>(InitialCapacity);
         _limit = Math.Min(_values.Length, PageLimits.MaxRows);
     }
+
+    /// <inheritdoc />
+    public override ColumnChunkWriter Writer => _writer;
 
     /// <summary>
     /// Appends the value of a required column that is not in a list.
@@ -87,7 +79,7 @@ internal sealed class ColumnBuffer<TValue> : ColumnBuffer
     {
         if (_count > 0)
         {
-            _writer.WritePage<TValue>(_values.AsSpan(0, _count));
+            _writer.WritePage(_values.AsSpan(0, _count));
             _count = 0;
         }
     }

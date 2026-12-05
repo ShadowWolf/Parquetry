@@ -74,3 +74,5 @@ title or a link may follow. A bare number is not enough.
 | [0044](0044-library-types-stay-internal-for-now.md) | Library types stay internal until the public API is settled. |
 | [0045](0045-writer-leaves-a-stream-open.md) | The writer leaves a caller's stream open. |
 | [0046](0046-one-commit-per-pull-request.md) | A branch is one commit when its pull request is created. |
+| [0047](0047-core-classes-are-given-what-they-depend-on.md) | A core class takes what it depends on through its constructor, and a factory makes each choice among implementations. |
+| [0048](0048-encoder-chosen-per-column-by-a-factory.md) | An encoder is typed by its values, chosen for each column by a factory, and given to the class that writes the column's pages. |

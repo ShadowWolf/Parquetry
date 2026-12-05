@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
@@ -124,7 +125,7 @@ public sealed class ReaderContainers : IAsyncLifetime
         if (response.StatusCode != HttpStatusCode.OK)
         {
             throw new InvalidOperationException(
-                $"The Python container answered {(int)response.StatusCode} for the file '{name}': {System.Text.Encoding.UTF8.GetString(body)}");
+                $"The Python container answered {(int)response.StatusCode} for the file '{name}': {Encoding.UTF8.GetString(body)}");
         }
 
         return body;
@@ -307,7 +308,7 @@ public sealed class ReaderContainers : IAsyncLifetime
         foreach (var path in Directory.EnumerateFiles(ContainersDirectory, "*", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
         {
             var name = Path.GetRelativePath(ContainersDirectory, path).Replace('\\', '/');
-            hash.AppendData(System.Text.Encoding.UTF8.GetBytes(name + "\n"));
+            hash.AppendData(Encoding.UTF8.GetBytes(name + "\n"));
             hash.AppendData(File.ReadAllBytes(path));
         }
 

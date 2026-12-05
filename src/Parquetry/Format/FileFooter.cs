@@ -1,4 +1,5 @@
 using System.Buffers;
+using Parquetry.ParquetEncoding;
 using Parquetry.Schema;
 
 namespace Parquetry.Format;
@@ -10,7 +11,10 @@ namespace Parquetry.Format;
 /// <param name="ValueCount">The number of values in the chunk.</param>
 /// <param name="ByteCount">The size of the chunk's pages, headers included.</param>
 /// <param name="PageCount">The number of data pages in the chunk.</param>
-internal readonly record struct ColumnChunkMetadata(long Offset, long ValueCount, long ByteCount, int PageCount);
+/// <param name="EncodingId">
+/// The number the format gives the encoding of the chunk's values.
+/// </param>
+internal readonly record struct ColumnChunkMetadata(long Offset, long ValueCount, long ByteCount, int PageCount, int EncodingId);
 
 /// <summary>
 /// What the footer records about one row group.
@@ -114,8 +118,8 @@ internal static class FileFooter
 
         // Every encoding used in the chunk.
         thrift.BeginListField(2, ThriftType.I32, 2);
-        thrift.WriteI32(FormatValues.RleEncoding);
-        thrift.WriteI32(FormatValues.PlainEncoding);
+        thrift.WriteI32(EncodingIds.Rle);
+        thrift.WriteI32(chunk.EncodingId);
 
         // The path to the column from the root of the schema.
         thrift.BeginListField(3, ThriftType.Binary, 1);
@@ -133,7 +137,7 @@ internal static class FileFooter
         thrift.BeginListField(13, ThriftType.Struct, 1);
         thrift.BeginStruct();
         thrift.WriteI32Field(1, FormatValues.DataPage);
-        thrift.WriteI32Field(2, FormatValues.PlainEncoding);
+        thrift.WriteI32Field(2, chunk.EncodingId);
         thrift.WriteI32Field(3, chunk.PageCount);
         thrift.EndStruct();
 

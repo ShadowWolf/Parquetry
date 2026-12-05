@@ -94,7 +94,7 @@ docs/architecture/                 these pages
 docs/research/                     programs used to check how other libraries behave
 src/Directory.Build.props          build settings shared by the published packages
 src/Parquetry/
-  Schema/  Shredding/  Encoding/  Compression/  Format/
+  Schema/  Shredding/  ParquetEncoding/  Compression/  Format/
   Layout/  IO/  Memory/  Options/  Encryption/  Diagnostics/
 src/Parquetry.Generators/
 src/Parquetry.Azure/
@@ -118,9 +118,27 @@ This is the planned layout. Of the projects, `src/Parquetry`,
 that first puts code in it. The files outside `src`, `tests`, and
 `benchmarks` all exist.
 
-Each folder in `src/Parquetry` is a namespace. Inside any `Parquetry`
-namespace, the name `Encoding` therefore means `Parquetry.Encoding`, and
-.NET's class of that name has to be written as `System.Text.Encoding`.
+Each folder in `src/Parquetry` is a namespace. The folder for encodings is
+named `ParquetEncoding`, because a namespace named `Encoding` would hide
+.NET's class of that name inside the library.
+
+## How classes get what they depend on
+
+A class in the core package takes through its constructor, as an interface,
+anything it uses that has or will have more than one implementation. A
+factory with an interface of its own makes each choice among
+implementations. A test can then give a class a stand-in, and a rule for
+choosing can be tested without writing a file. The core package has no
+dependency injection container. The decision record is
+[core classes are given what they depend on](../adr/0047-core-classes-are-given-what-they-depend-on.md).
+
+So far this covers two things. `IParquetEncoderFactory` chooses the encoder
+of each column, as [Encoding and compression](encoding-and-compression.md#encoder-interface)
+describes. `IColumnBufferFactory` creates each column's buffer together with
+its column chunk writer, the class that writes the column's pages, as
+[Shredding and the source generator](shredding-and-source-generator.md#column-buffers)
+describes. The constructor of `ParquetWriter<T>` that takes a destination, a
+row type, and a buffer pool creates the default factories.
 
 ## What is built so far
 

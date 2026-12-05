@@ -3,22 +3,33 @@ using System.Buffers.Binary;
 using System.Runtime.InteropServices;
 using Parquetry.Schema;
 
-namespace Parquetry.Encoding;
+namespace Parquetry.ParquetEncoding;
 
 /// <summary>
 /// Parquet's PLAIN encoding: numbers as little-endian bytes one after
 /// another, and booleans as one bit each.
 /// </summary>
-internal static class PlainEncoder
+internal sealed class PlainEncoder<TValue> : IParquetEncoder<TValue>
+    where TValue : unmanaged
 {
-    /// <summary>
-    /// Returns the number of bytes <paramref name="valueCount"/> values
-    /// take.
-    /// </summary>
-    public static int ByteCount<TValue>(int valueCount)
-        where TValue : unmanaged
+    private readonly PhysicalType _type;
+
+    /// <summary>Creates the encoder.</summary>
+    /// <exception cref="NotSupportedException">
+    /// <typeparamref name="TValue"/> is not the type of any column's values.
+    /// </exception>
+    public PlainEncoder()
     {
-        return PhysicalTypes.Of<TValue>() switch
+        _type = PhysicalTypes.Of<TValue>();
+    }
+
+    /// <inheritdoc />
+    public int EncodingId => EncodingIds.Plain;
+
+    /// <inheritdoc />
+    public int ByteCount(int valueCount)
+    {
+        return _type switch
         {
             PhysicalType.Boolean => (valueCount + 7) / 8,
             PhysicalType.Int32 or PhysicalType.Float => checked(valueCount * 4),
@@ -26,11 +37,10 @@ internal static class PlainEncoder
         };
     }
 
-    /// <summary>Appends the values to <paramref name="output"/>.</summary>
-    public static void Write<TValue>(ReadOnlySpan<TValue> values, IBufferWriter<byte> output)
-        where TValue : unmanaged
+    /// <inheritdoc />
+    public void Write(ReadOnlySpan<TValue> values, IBufferWriter<byte> output)
     {
-        if (PhysicalTypes.Of<TValue>() == PhysicalType.Boolean)
+        if (_type == PhysicalType.Boolean)
         {
             WriteBooleans(MemoryMarshal.Cast<TValue, bool>(values), output);
         }
@@ -50,8 +60,7 @@ internal static class PlainEncoder
     /// Appends numbers, converting one value at a time. This gives the same
     /// bytes as <see cref="Write"/> on any processor.
     /// </summary>
-    internal static void WriteNumbersOneByOne<TValue>(ReadOnlySpan<TValue> values, IBufferWriter<byte> output)
-        where TValue : unmanaged
+    internal static void WriteNumbersOneByOne(ReadOnlySpan<TValue> values, IBufferWriter<byte> output)
     {
         // A floating-point number is written as the integer that has the
         // same bits.

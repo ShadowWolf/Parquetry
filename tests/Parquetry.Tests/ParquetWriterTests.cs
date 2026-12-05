@@ -1,6 +1,8 @@
 using System.Buffers;
+using Parquetry.Format;
 using Parquetry.IO;
 using Parquetry.Memory;
+using Parquetry.ParquetEncoding;
 using Parquetry.Schema;
 using Parquetry.Shredding;
 using Parquetry.Tests.Shared;
@@ -183,6 +185,156 @@ public class ParquetWriterTests
 
         Assert.Contains("did not create a shredder", error.Message, StringComparison.Ordinal);
         Assert.Equal(0, pool.RentedBytes);
+    }
+
+    /// <summary>
+    /// A writer that is given a factory for its column buffers writes with
+    /// the encoders that factory chooses. Each column's page headers and
+    /// its entry in the footer have the number of that column's encoder,
+    /// and each page holds the bytes the encoder wrote.
+    /// </summary>
+    [Fact]
+    public async Task Writer_uses_the_column_buffer_factory_it_is_given()
+    {
+        var encoders = new FakeEncoderFactory(bytesPerValue: 3);
+        using var stream = new MemoryStream();
+        await using (var writer = new ParquetWriter<FlatRow>(
+            new StreamDestination(stream),
+            FlatRowShredder.TypeInfo,
+            new BufferPool(),
+            new ColumnBufferFactory(encoders)))
+        {
+            writer.Write(in Row);
+            writer.Write(in Row);
+            await writer.CompleteAsync(TestContext.Current.CancellationToken);
+        }
+
+        var file = ParsedFile.Parse(stream.ToArray());
+        Assert.Equal(FlatRowShredder.TypeInfo.Schema.Columns, encoders.Columns);
+        for (var column = 0; column < 5; column++)
+        {
+            long encodingId = FakeEncoderFactory.FirstEncodingId + column;
+            var metadata = file.ColumnMetadata(0, column);
+            var page = Assert.Single(file.Pages(0, column));
+            var pageCounts = (Dictionary<short, object>)Assert.Single((List<object>)metadata[13]);
+
+            Assert.Equal([3L, encodingId], (List<object>)metadata[2]);
+            Assert.Equal(encodingId, pageCounts[2]);
+            Assert.Equal(encodingId, ((Dictionary<short, object>)page.Header[5])[2]);
+            Assert.Equal(Enumerable.Repeat(FakeEncoder<int>.Filler, 6), page.Body);
+        }
+    }
+
+    /// <summary>
+    /// A column buffer factory that fails partway through the columns ends
+    /// the creation of the writer with its own error, and the arrays rented
+    /// by then are returned.
+    /// </summary>
+    [Fact]
+    public void Column_buffer_factory_that_fails_is_reported_and_leaves_nothing_rented()
+    {
+        var pool = new BufferPool();
+        var real = new ColumnBufferFactory(new ParquetEncoderFactory());
+        var factory = new FakeColumnBufferFactory((column, pages, bufferPool) =>
+            column.Name == "id" ? throw new IOException("no buffer") : real.Create(column, pages, bufferPool));
+
+        var error = Assert.Throws<IOException>(
+            () => new ParquetWriter<FlatRow>(new RecordingDestination(), FlatRowShredder.TypeInfo, pool, factory));
+
+        Assert.Equal("no buffer", error.Message);
+        Assert.Equal(0, pool.RentedBytes);
+    }
+
+    /// <summary>
+    /// A column buffer factory that gives no buffer for a column, or the
+    /// buffer of another column, is reported when the writer is created.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Column_buffer_factory_that_gives_the_wrong_buffer_is_reported(bool givesAnotherColumn)
+    {
+        var pool = new BufferPool();
+        var real = new ColumnBufferFactory(new ParquetEncoderFactory());
+        var other = new ColumnSchema("other", PhysicalType.Int64);
+        var factory = new FakeColumnBufferFactory((column, pages, bufferPool) => column.Name switch
+        {
+            "id" when givesAnotherColumn => real.Create(other, pages, bufferPool),
+            "id" => null,
+            _ => real.Create(column, pages, bufferPool),
+        });
+
+        var error = Assert.Throws<InvalidOperationException>(
+            () => new ParquetWriter<FlatRow>(new RecordingDestination(), FlatRowShredder.TypeInfo, pool, factory));
+
+        Assert.Contains("did not create a buffer for column 'id'", error.Message, StringComparison.Ordinal);
+        Assert.Equal(0, pool.RentedBytes);
+    }
+
+    /// <summary>
+    /// A column buffer factory that sends a column's pages to memory other
+    /// than the memory it was given is reported on completion, and nothing
+    /// is written.
+    /// </summary>
+    [Fact]
+    public async Task Pages_sent_to_other_memory_are_reported_and_nothing_is_written()
+    {
+        var pool = new BufferPool();
+        using var elsewhere = new SegmentedBuffer(pool);
+        var real = new ColumnBufferFactory(new ParquetEncoderFactory());
+        var factory = new FakeColumnBufferFactory((column, pages, bufferPool) =>
+            real.Create(column, column.Name == "id" ? elsewhere : pages, bufferPool));
+        var destination = new RecordingDestination();
+        await using var writer = new ParquetWriter<FlatRow>(destination, FlatRowShredder.TypeInfo, pool, factory);
+        writer.Write(in Row);
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(
+            async () => await writer.CompleteAsync(TestContext.Current.CancellationToken));
+
+        Assert.Contains("Column 'id' has", error.Message, StringComparison.Ordinal);
+        Assert.Contains("the writer holds 0", error.Message, StringComparison.Ordinal);
+        Assert.Equal(0, destination.Bytes.Length);
+        Assert.Throws<InvalidOperationException>(() => writer.Write(in Row));
+    }
+
+    /// <summary>
+    /// An encoder that writes a page of another size than it said ends the
+    /// write, and nothing is written.
+    /// </summary>
+    [Fact]
+    public async Task Encoder_that_writes_a_page_of_the_wrong_size_ends_the_write()
+    {
+        var pool = new BufferPool();
+        var factory = new FakeColumnBufferFactory((column, pages, bufferPool) => column.Type == PhysicalType.Int64
+            ? new ColumnBuffer<long>(
+                new ColumnChunkWriter<long>(column, pages, new FakeEncoder<long>(encodingId: 99, bytesPerValue: 2, countedBytesPerValue: 3)),
+                bufferPool)
+            : new ColumnBufferFactory(new ParquetEncoderFactory()).Create(column, pages, bufferPool));
+        var destination = new RecordingDestination();
+        await using var writer = new ParquetWriter<FlatRow>(destination, FlatRowShredder.TypeInfo, pool, factory);
+        writer.Write(in Row);
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(
+            async () => await writer.CompleteAsync(TestContext.Current.CancellationToken));
+
+        Assert.Contains("The encoder of column 'id' wrote 2 bytes", error.Message, StringComparison.Ordinal);
+        Assert.Equal(0, destination.Bytes.Length);
+        Assert.Throws<InvalidOperationException>(() => writer.Write(in Row));
+    }
+
+    /// <summary>A writer needs each of the four things it is given.</summary>
+    [Fact]
+    public void Writer_needs_each_thing_it_is_given()
+    {
+        var destination = new RecordingDestination();
+        var pool = new BufferPool();
+        var factory = new ColumnBufferFactory(new ParquetEncoderFactory());
+        var rowType = FlatRowShredder.TypeInfo;
+
+        Assert.Throws<ArgumentNullException>(() => new ParquetWriter<FlatRow>(null!, rowType, pool, factory));
+        Assert.Throws<ArgumentNullException>(() => new ParquetWriter<FlatRow>(destination, null!, pool, factory));
+        Assert.Throws<ArgumentNullException>(() => new ParquetWriter<FlatRow>(destination, rowType, null!, factory));
+        Assert.Throws<ArgumentNullException>(() => new ParquetWriter<FlatRow>(destination, rowType, pool, null!));
     }
 
     /// <summary>A stream that cannot be written to is refused.</summary>

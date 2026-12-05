@@ -5,12 +5,6 @@ namespace Parquetry.Format;
 /// </summary>
 internal static class FormatValues
 {
-    /// <summary>The PLAIN encoding.</summary>
-    public const int PlainEncoding = 0;
-
-    /// <summary>The RLE encoding, which levels use.</summary>
-    public const int RleEncoding = 3;
-
     /// <summary>The page type of a version 1 data page.</summary>
     public const int DataPage = 0;
 

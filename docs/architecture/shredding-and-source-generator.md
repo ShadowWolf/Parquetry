@@ -97,6 +97,19 @@ public sealed class ByteArrayColumnBuffer                // strings and bytes
 A buffer starts with room for 256 values and doubles until it holds a page,
 so that a file with many columns and few rows uses little memory.
 
+A column's buffer is created together with its column chunk writer, the
+class that turns the buffer's values into pages. A column buffer factory,
+`IColumnBufferFactory`, creates both. The factory the library uses is the
+one place that goes from a column's Parquet type to the .NET type of its
+values. It asks the
+[encoder factory](encoding-and-compression.md#encoder-interface) for the
+column's encoder and gives it to the column chunk writer.
+
+A column buffer factory has to give `ParquetWriter<T>` a buffer for the
+column it was asked about, and the pages have to go to the memory the
+factory was given. `ParquetWriter<T>` checks both and raises an error
+otherwise.
+
 The buffers are sealed and typed so that appending a value involves no boxing
 and no interface call. Strings are converted to UTF-8 directly into pooled
 memory, without creating a byte array per string.

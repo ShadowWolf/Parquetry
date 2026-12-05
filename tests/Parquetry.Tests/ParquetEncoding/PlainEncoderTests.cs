@@ -1,9 +1,9 @@
 using System.Buffers;
-using Parquetry.Encoding;
 using Parquetry.Memory;
+using Parquetry.ParquetEncoding;
 using Xunit;
 
-namespace Parquetry.Tests.Encoding;
+namespace Parquetry.Tests.ParquetEncoding;
 
 /// <summary>
 /// Checks the PLAIN encoding. In the tests whose names end in
@@ -12,6 +12,14 @@ namespace Parquetry.Tests.Encoding;
 /// </summary>
 public class PlainEncoderTests
 {
+    /// <summary>The encoder gives the number the format has for PLAIN.</summary>
+    [Fact]
+    public void Encoding_number_is_the_one_for_plain()
+    {
+        Assert.Equal(0, new PlainEncoder<int>().EncodingId);
+        Assert.Equal(0, new PlainEncoder<bool>().EncodingId);
+    }
+
     /// <summary>Booleans take one bit each, the first in the lowest bit.</summary>
     [Fact]
     public void Booleans_match_pyarrow()
@@ -19,7 +27,7 @@ public class PlainEncoderTests
         bool[] values = [true, false, true, true, false, false, false, false, true, true];
 
         Assert.Equal("0D03", Encode<bool>(values));
-        Assert.Equal(2, PlainEncoder.ByteCount<bool>(values.Length));
+        Assert.Equal(2, new PlainEncoder<bool>().ByteCount(values.Length));
     }
 
     /// <summary>32-bit integers take four bytes each, lowest byte first.</summary>
@@ -31,7 +39,7 @@ public class PlainEncoderTests
         Assert.Equal(
             "00000000010000000200000003000000040000000500000006000000070000000800000009000000",
             Encode<int>(values));
-        Assert.Equal(40, PlainEncoder.ByteCount<int>(values.Length));
+        Assert.Equal(40, new PlainEncoder<int>().ByteCount(values.Length));
     }
 
     /// <summary>64-bit integers take eight bytes each, lowest byte first.</summary>
@@ -43,7 +51,7 @@ public class PlainEncoderTests
         Assert.Equal(
             "6400000000000000650000000000000066000000000000006700000000000000680000000000000069000000000000006A000000000000006B000000000000006C000000000000006D00000000000000",
             Encode<long>(values));
-        Assert.Equal(80, PlainEncoder.ByteCount<long>(values.Length));
+        Assert.Equal(80, new PlainEncoder<long>().ByteCount(values.Length));
     }
 
     /// <summary>32-bit floating-point numbers take four bytes each.</summary>
@@ -55,7 +63,7 @@ public class PlainEncoderTests
         Assert.Equal(
             "000000000000803F0000004000004040000080400000A0400000C0400000E0400000004100001041",
             Encode<float>(values));
-        Assert.Equal(40, PlainEncoder.ByteCount<float>(values.Length));
+        Assert.Equal(40, new PlainEncoder<float>().ByteCount(values.Length));
     }
 
     /// <summary>64-bit floating-point numbers take eight bytes each.</summary>
@@ -67,7 +75,7 @@ public class PlainEncoderTests
         Assert.Equal(
             "0000000000000000000000000000E03F000000000000F03F000000000000F83F0000000000000040000000000000044000000000000008400000000000000C4000000000000010400000000000001240",
             Encode<double>(values));
-        Assert.Equal(80, PlainEncoder.ByteCount<double>(values.Length));
+        Assert.Equal(80, new PlainEncoder<double>().ByteCount(values.Length));
     }
 
     /// <summary>
@@ -85,7 +93,7 @@ public class PlainEncoderTests
         var values = Enumerable.Repeat(true, count).ToArray();
 
         Assert.Equal(expected, Encode<bool>(values));
-        Assert.Equal(expected.Length / 2, PlainEncoder.ByteCount<bool>(count));
+        Assert.Equal(expected.Length / 2, new PlainEncoder<bool>().ByteCount(count));
     }
 
     /// <summary>
@@ -99,7 +107,7 @@ public class PlainEncoderTests
         var values = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, bool>(raw);
 
         var output = new ArrayBufferWriter<byte>();
-        PlainEncoder.Write(values, output);
+        new PlainEncoder<bool>().Write(values, output);
 
         Assert.Equal("05", Convert.ToHexString(output.WrittenSpan));
     }
@@ -141,9 +149,9 @@ public class PlainEncoderTests
         // A piece of 30 bytes holds 7 int values or 3 double values, with
         // bytes left over.
         var intOutput = new PieceWriter(pieceSize: 30);
-        PlainEncoder.WriteNumbersOneByOne<int>(ints, intOutput);
+        PlainEncoder<int>.WriteNumbersOneByOne(ints, intOutput);
         var doubleOutput = new PieceWriter(pieceSize: 30);
-        PlainEncoder.WriteNumbersOneByOne<double>(doubles, doubleOutput);
+        PlainEncoder<double>.WriteNumbersOneByOne(doubles, doubleOutput);
 
         Assert.Equal(Encode<int>(ints), Convert.ToHexString(intOutput.Written));
         Assert.Equal(15, intOutput.PieceCount);
@@ -158,9 +166,9 @@ public class PlainEncoderTests
     public void Writing_numbers_one_by_one_refuses_a_piece_smaller_than_a_value()
     {
         Assert.Throws<InvalidOperationException>(
-            () => PlainEncoder.WriteNumbersOneByOne<int>([1], new PieceWriter(pieceSize: 3)));
+            () => PlainEncoder<int>.WriteNumbersOneByOne([1], new PieceWriter(pieceSize: 3)));
         Assert.Throws<InvalidOperationException>(
-            () => PlainEncoder.WriteNumbersOneByOne<double>([1], new PieceWriter(pieceSize: 7)));
+            () => PlainEncoder<double>.WriteNumbersOneByOne([1], new PieceWriter(pieceSize: 7)));
     }
 
     /// <summary>
@@ -176,10 +184,10 @@ public class PlainEncoderTests
         using var longOutput = new SegmentedBuffer(new BufferPool());
         longOutput.GetSpan(3);
         longOutput.Advance(3);
-        PlainEncoder.Write<long>(longs, longOutput);
+        new PlainEncoder<long>().Write(longs, longOutput);
 
         using var boolOutput = new SegmentedBuffer(new BufferPool());
-        PlainEncoder.Write<bool>(bools, boolOutput);
+        new PlainEncoder<bool>().Write(bools, boolOutput);
 
         Assert.False(longOutput.AsSequence().IsSingleSegment);
         Assert.Equal(Encode<long>(longs), Convert.ToHexString(longOutput.AsSequence().Slice(3).ToArray()));
@@ -191,9 +199,27 @@ public class PlainEncoderTests
     [Fact]
     public void Type_that_is_not_a_column_type_is_refused()
     {
-        Assert.Throws<NotSupportedException>(() => PlainEncoder.Write<short>([1], new ArrayBufferWriter<byte>()));
-        Assert.Throws<NotSupportedException>(() => PlainEncoder.ByteCount<short>(1));
-        Assert.Throws<NotSupportedException>(() => PlainEncoder.WriteNumbersOneByOne<bool>([true], new ArrayBufferWriter<byte>()));
+        Assert.Throws<NotSupportedException>(() => new PlainEncoder<short>());
+    }
+
+    /// <summary>
+    /// The path that converts numbers on a big-endian processor refuses
+    /// booleans, which are not numbers.
+    /// </summary>
+    [Fact]
+    public void Writing_booleans_one_by_one_is_refused()
+    {
+        Assert.Throws<NotSupportedException>(() => PlainEncoder<bool>.WriteNumbersOneByOne([true], new ArrayBufferWriter<byte>()));
+    }
+
+    /// <summary>
+    /// A count of values whose size does not fit in 32 bits is reported.
+    /// </summary>
+    [Fact]
+    public void Size_that_does_not_fit_is_reported()
+    {
+        Assert.Throws<OverflowException>(() => new PlainEncoder<int>().ByteCount(int.MaxValue));
+        Assert.Throws<OverflowException>(() => new PlainEncoder<double>().ByteCount(int.MaxValue));
     }
 
     /// <summary>
@@ -230,7 +256,7 @@ public class PlainEncoderTests
         where TValue : unmanaged
     {
         var output = new ArrayBufferWriter<byte>();
-        PlainEncoder.Write(values, output);
+        new PlainEncoder<TValue>().Write(values, output);
         return Convert.ToHexString(output.WrittenSpan);
     }
 
@@ -238,7 +264,7 @@ public class PlainEncoderTests
         where TValue : unmanaged
     {
         var output = new ArrayBufferWriter<byte>();
-        PlainEncoder.WriteNumbersOneByOne(values, output);
+        PlainEncoder<TValue>.WriteNumbersOneByOne(values, output);
         return Convert.ToHexString(output.WrittenSpan);
     }
 }

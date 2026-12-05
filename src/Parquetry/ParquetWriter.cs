@@ -4,6 +4,7 @@ using Parquetry.Format;
 using Parquetry.IO;
 using Parquetry.Layout;
 using Parquetry.Memory;
+using Parquetry.ParquetEncoding;
 using Parquetry.Schema;
 using Parquetry.Shredding;
 
@@ -49,7 +50,6 @@ internal sealed class ParquetWriter<T> : IAsyncDisposable
     private readonly ParquetSchema _schema;
     private readonly BufferPool _pool;
     private readonly BufferedLayout _layout;
-    private readonly ColumnChunkWriter[] _chunks;
     private readonly ColumnBuffer[] _buffers;
     private readonly RowShredder<T> _shredder;
     private long _rowCount;
@@ -65,20 +65,37 @@ internal sealed class ParquetWriter<T> : IAsyncDisposable
     }
 
     internal ParquetWriter(ISequentialDestination destination, RowTypeInfo<T> rowType, BufferPool pool)
+        : this(destination, rowType, pool, new ColumnBufferFactory(new ParquetEncoderFactory()))
     {
+    }
+
+    internal ParquetWriter(
+        ISequentialDestination destination,
+        RowTypeInfo<T> rowType,
+        BufferPool pool,
+        IColumnBufferFactory columnBuffers)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(rowType);
+        ArgumentNullException.ThrowIfNull(pool);
+        ArgumentNullException.ThrowIfNull(columnBuffers);
         _destination = destination;
         _schema = rowType.Schema;
         _pool = pool;
         var columns = _schema.Columns;
         _layout = new BufferedLayout(destination, columns.Count, pool);
-        _chunks = new ColumnChunkWriter[columns.Count];
         _buffers = new ColumnBuffer[columns.Count];
         try
         {
             for (var column = 0; column < columns.Count; column++)
             {
-                _chunks[column] = new ColumnChunkWriter(columns[column], _layout.PagesOf(column));
-                _buffers[column] = ColumnBuffer.Create(_chunks[column], pool);
+                var buffer = columnBuffers.Create(columns[column], _layout.PagesOf(column), pool);
+                _buffers[column] = buffer;
+                if (buffer is null || buffer.Writer.Column != columns[column])
+                {
+                    throw new InvalidOperationException(
+                        $"The column buffer factory did not create a buffer for column '{columns[column].Name}'.");
+                }
             }
 
             _shredder = rowType.CreateShredder(new ColumnBuffers(_schema, _buffers));
@@ -102,8 +119,8 @@ internal sealed class ParquetWriter<T> : IAsyncDisposable
     /// Adds a row to the file. Does no I/O.
     /// </summary>
     /// <exception cref="InvalidOperationException">
-    /// The writer was completed or is being completed, or an earlier call
-    /// failed.
+    /// The writer was completed or is being completed, an earlier call
+    /// failed, or an encoder wrote a page of the wrong size.
     /// </exception>
     public void Write(in T row)
     {
@@ -128,7 +145,8 @@ internal sealed class ParquetWriter<T> : IAsyncDisposable
     /// </summary>
     /// <exception cref="InvalidOperationException">
     /// The writer was completed or is being completed, an earlier call
-    /// failed, or a column does not have as many values as there are rows.
+    /// failed, a column does not have as many values as there are rows, or
+    /// a part the writer was given is faulty.
     /// </exception>
     public async ValueTask CompleteAsync(CancellationToken cancellationToken = default)
     {
@@ -143,13 +161,22 @@ internal sealed class ParquetWriter<T> : IAsyncDisposable
                 buffer.FlushPage();
             }
 
-            foreach (var chunk in _chunks)
+            for (var column = 0; column < _buffers.Length; column++)
             {
+                var chunk = _buffers[column].Writer;
                 if (chunk.ValueCount != _rowCount)
                 {
                     throw new InvalidOperationException(
                         $"Column '{chunk.Column.Name}' has {chunk.ValueCount} values for {_rowCount} rows. " +
                         "The shredder must append one value to every column for each row.");
+                }
+
+                var held = _layout.PagesOf(column).Length;
+                if (chunk.ByteCount != held)
+                {
+                    throw new InvalidOperationException(
+                        $"Column '{chunk.Column.Name}' has {chunk.ByteCount} bytes of pages, and the writer holds {held}. " +
+                        "The column buffer factory must send a column's pages to the memory it is given.");
                 }
             }
 
@@ -218,11 +245,12 @@ internal sealed class ParquetWriter<T> : IAsyncDisposable
     private async ValueTask<RowGroupMetadata> WriteRowGroupAsync(CancellationToken cancellationToken)
     {
         var offsets = await _layout.WriteRowGroupAsync(cancellationToken).ConfigureAwait(false);
-        var columns = new ColumnChunkMetadata[_chunks.Length];
+        var columns = new ColumnChunkMetadata[_buffers.Length];
         for (var column = 0; column < columns.Length; column++)
         {
-            var chunk = _chunks[column];
-            columns[column] = new ColumnChunkMetadata(offsets[column], chunk.ValueCount, chunk.ByteCount, chunk.PageCount);
+            var chunk = _buffers[column].Writer;
+            columns[column] = new ColumnChunkMetadata(
+                offsets[column], chunk.ValueCount, chunk.ByteCount, chunk.PageCount, chunk.EncodingId);
         }
 
         return new RowGroupMetadata(_rowCount, columns);

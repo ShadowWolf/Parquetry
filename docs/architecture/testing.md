@@ -34,6 +34,32 @@ size and position after it follows from that.
 The expected fields and bytes come from the program
 `docs/research/pyarrow-parity/flat_file.py` and its saved output.
 
+## Testing one class without the others
+
+A class that is given what it depends on can be tested with a stand-in.
+`tests/Parquetry.Tests/Support/FakeEncoder.cs` has three:
+
+- An encoder that writes a fixed byte in place of values and gives whatever
+  encoding number the test chooses.
+- An encoder factory that hands that encoder out, with a different number
+  for each column. The numbers start at 90, which the format gives to no
+  encoding.
+- A column buffer factory that calls a function, so that a test can make a
+  faulty one.
+
+With them:
+
+- The tests of `ColumnChunkWriter<TValue>` check page headers, sizes, and
+  counts without the PLAIN encoding.
+- The tests of `ColumnBufferFactory` check that a column gets a buffer of
+  the right type and the encoder the encoder factory chose.
+- The tests of `ParquetWriter<T>` check that each column's encoding number
+  reaches that column's page headers and its entry in the footer, and that a
+  faulty factory or encoder is reported.
+
+The tests of `ParquetEncoderFactory` check which encoder a column gets, and
+write no file. The rule for choosing a second encoding is tested there.
+
 ## Big-endian processors
 
 A Parquet file holds numbers with the lowest byte first. Almost every
