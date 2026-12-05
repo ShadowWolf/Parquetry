@@ -19,17 +19,18 @@ public static class KnownGoodFile
         new("flag", ColumnKind.Bool, Nullable: true),
         new("count", ColumnKind.Int32, Nullable: true),
         new("ratio", ColumnKind.Float64, Nullable: true),
+        new("ratio32", ColumnKind.Float32, Nullable: true),
         new("name", ColumnKind.String, Nullable: true),
     ];
 
     /// <summary>The rows of the file.</summary>
     public static readonly object?[][] Rows =
     [
-        [1L, true, 10, 1.5, "alpha"],
-        [2L, false, null, double.NaN, ""],
-        [3L, null, int.MinValue, null, "Zoë 東京 \U0001f40e"],
-        [9007199254740993L, true, int.MaxValue, -0.0, null],
-        [long.MinValue, false, 0, double.PositiveInfinity, "two\nlines"],
-        [long.MaxValue, null, -1, double.NegativeInfinity, "beta"],
+        [1L, true, 10, 1.5, 0.1f, "alpha"],
+        [2L, false, null, double.NaN, float.NaN, ""],
+        [3L, null, int.MinValue, null, null, "Zoë 東京 \U0001f40e"],
+        [9007199254740993L, true, int.MaxValue, -0.0, -0f, null],
+        [long.MinValue, false, 0, double.PositiveInfinity, float.PositiveInfinity, "two\nlines"],
+        [long.MaxValue, null, -1, double.NegativeInfinity, float.NegativeInfinity, "beta"],
     ];
 }

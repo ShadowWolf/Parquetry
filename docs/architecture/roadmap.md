@@ -28,8 +28,9 @@ complete. The items marked "Later" are not milestones and are not part of it.
 
 ## Status
 
-The Documentation and "Solution and CI" milestones are complete. "Flat
-files" is the next one. The library has no code yet.
+The Documentation, "Solution and CI", and "Flat files" milestones are
+complete. "Types and statistics" is the next one. The architecture overview
+lists [what is built so far](README.md#what-is-built-so-far).
 
 ## What is needed to continue
 

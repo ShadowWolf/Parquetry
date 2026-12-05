@@ -75,6 +75,12 @@ public static class ReaderAssert
                 || BitConverter.DoubleToInt64Bits(left) == BitConverter.DoubleToInt64Bits(right);
         }
 
+        if (expected is float narrowLeft && actual is float narrowRight)
+        {
+            return (float.IsNaN(narrowLeft) && float.IsNaN(narrowRight))
+                || BitConverter.SingleToInt32Bits(narrowLeft) == BitConverter.SingleToInt32Bits(narrowRight);
+        }
+
         return Equals(expected, actual);
     }
 
@@ -84,6 +90,7 @@ public static class ReaderAssert
         string text => $"\"{text}\"",
         // The default text for negative zero is "-0", which is easy to misread.
         double number when number == 0 => double.IsNegative(number) ? "-0.0 (Double)" : "0.0 (Double)",
+        float number when number == 0 => float.IsNegative(number) ? "-0.0 (Single)" : "0.0 (Single)",
         IFormattable number => $"{number.ToString(null, CultureInfo.InvariantCulture)} ({value.GetType().Name})",
         _ => $"{value} ({value.GetType().Name})",
     };

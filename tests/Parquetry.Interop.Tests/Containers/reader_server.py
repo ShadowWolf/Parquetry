@@ -34,6 +34,8 @@ negative zero survive JSON:
   int32    decimal digits
   int64    decimal digits
   float64  what Python's repr() gives: "1.5", "-0.0", "nan", "inf", "-inf"
+  float32  the same, for the 64-bit number that equals the value:
+           "0.10000000149011612"
   string   the text
   unknown  what Python's str() gives for the value
 
@@ -84,6 +86,7 @@ ENCODERS = {
     "int32": _encode_int,
     "int64": _encode_int,
     "float64": _encode_float,
+    "float32": _encode_float,
     "string": _encode_string,
     "unknown": str,
 }

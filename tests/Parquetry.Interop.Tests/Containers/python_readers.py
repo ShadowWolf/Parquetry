@@ -15,6 +15,7 @@ PYARROW_KINDS = {
     "int32": "int32",
     "int64": "int64",
     "double": "float64",
+    "float": "float32",
     "string": "string",
 }
 
@@ -23,6 +24,7 @@ POLARS_KINDS = {
     "Int32": "int32",
     "Int64": "int64",
     "Float64": "float64",
+    "Float32": "float32",
     "String": "string",
 }
 
@@ -31,6 +33,7 @@ DUCKDB_KINDS = {
     "INTEGER": "int32",
     "BIGINT": "int64",
     "DOUBLE": "float64",
+    "FLOAT": "float32",
     "VARCHAR": "string",
 }
 
@@ -90,6 +93,7 @@ def known_good_file():
             pyarrow.field("flag", pyarrow.bool_()),
             pyarrow.field("count", pyarrow.int32()),
             pyarrow.field("ratio", pyarrow.float64()),
+            pyarrow.field("ratio32", pyarrow.float32()),
             pyarrow.field("name", pyarrow.string()),
         ]
     )
@@ -99,6 +103,7 @@ def known_good_file():
             "flag": [True, False, None, True, False, None],
             "count": [10, None, -2147483648, 2147483647, 0, -1],
             "ratio": [1.5, float("nan"), None, -0.0, float("inf"), float("-inf")],
+            "ratio32": [0.1, float("nan"), None, -0.0, float("inf"), float("-inf")],
             "name": ["alpha", "", "Zoë 東京 \U0001f40e", None, "two\nlines", "beta"],
         },
         schema=schema,

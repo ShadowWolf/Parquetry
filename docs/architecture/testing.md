@@ -17,7 +17,78 @@ that its files are correct.
 | Benchmarks | Throughput and allocation, compared with `Parquet.Net` and `ParquetSharp`. | `Parquetry.Benchmarks` |
 
 `Parquetry.Tests` and `Parquetry.Interop.Tests` exist. Each other project is
-added by the milestone that first needs it.
+added by the milestone that first needs it. `tests/Shared` holds row types
+and hand-written shredders that both projects compile.
+
+## Unit tests on a whole file
+
+Some unit tests take a file apart with a small Thrift reader that is part of
+the test project, in `tests/Parquetry.Tests/Support`. They compare the footer
+and each page header, field by field, with what pyarrow writes for the same
+rows, and they decode the values of every page. A wrong size or count in the
+footer fails these tests even where no reader looks at the field. The sizes
+and positions are not pyarrow's numbers. Each page header is two bytes
+shorter than pyarrow's, because it has no empty statistics entry, and every
+size and position after it follows from that.
+
+The expected fields and bytes come from the program
+`docs/research/pyarrow-parity/flat_file.py` and its saved output.
+
+## Testing one class without the others
+
+A class that is given what it depends on can be tested with a stand-in.
+`tests/Parquetry.Tests/Support/FakeEncoder.cs` has three:
+
+- An encoder that writes a fixed byte in place of values and gives whatever
+  encoding number the test chooses.
+- An encoder factory that hands that encoder out, with a different number
+  for each column. The numbers start at 90, which the format gives to no
+  encoding.
+- A column buffer factory that calls a function, so that a test can make a
+  faulty one.
+
+With them:
+
+- The tests of `ColumnChunkWriter<TValue>` check page headers, sizes, and
+  counts without the PLAIN encoding.
+- The tests of `ColumnBufferFactory` check that a column gets a buffer of
+  the right type and the encoder the encoder factory chose.
+- The tests of `ParquetWriter<T>` check that each column's encoding number
+  reaches that column's page headers and its entry in the footer, and that a
+  faulty factory or encoder is reported.
+
+The tests of `ParquetEncoderFactory` check which encoder a column gets, and
+write no file. The rule for choosing a second encoding is tested there.
+
+## Big-endian processors
+
+A Parquet file holds numbers with the lowest byte first. Almost every
+processor .NET runs on stores them that way, and there the library copies a
+page of numbers as it is. A big-endian processor stores the highest byte
+first, and there the library converts each value. .NET runs on one such
+platform, Linux on IBM Z, which Docker calls `s390x`.
+
+The unit tests call the converting path directly and compare its bytes with
+the copying path, so they check it on any machine. That comparison cannot
+catch every fault. A `double` written as two 32-bit halves, for example,
+gives the right bytes on a little-endian processor and the wrong ones on a
+big-endian processor. Only a run on a big-endian processor shows such a
+fault.
+
+Continuous integration has no big-endian run. Docker can emulate one on any
+machine. Build the unit tests, then run them in an `s390x` container:
+
+```
+dotnet build
+docker run --rm --platform linux/s390x \
+  -v "$PWD/tests/Parquetry.Tests/bin/Debug/net10.0:/app:ro" \
+  registry.access.redhat.com/ubi9/dotnet-100-runtime:latest \
+  dotnet /app/Parquetry.Tests.dll -noColor
+```
+
+The run takes a few seconds once the image is downloaded. It is worth doing
+after a change to `PlainEncoder` or to any other code that writes numbers
+as bytes.
 
 ## Reader tests
 
@@ -73,15 +144,18 @@ whether the column can hold nulls. The other readers do not report that, so
 only pyarrow checks that a column the library writes as required is marked
 required in the file.
 
+`FlatFileTests.cs` holds the reader tests for the files the library writes.
+
 `ReaderSetupTests.cs` checks the setup itself with small files that pyarrow
 writes in the Python container. The known-good file holds the values that a
 faulty setup is most likely to change: nulls, the smallest and largest
 32-bit and 64-bit integers, an integer that a JSON number cannot hold
-exactly, NaN, negative zero, the infinities, an empty string, a string with a
-line break, and text outside ASCII. Every reader must return the values that
-were written, and must report an error about the file when the file is cut
-short. A column of a type the setup does not know must come back marked as
-unknown. A fault in the server must not be reported as a reader's error.
+exactly, NaN, negative zero, the infinities, a 32-bit floating-point number,
+an empty string, a string with a line break, and text outside ASCII. Every
+reader must return the values that were written, and must report an error
+about the file when the file is cut short. A column of a type the setup does
+not know must come back marked as unknown. A fault in the server must not be
+reported as a reader's error.
 Every other reader test relies on these.
 
 The reasons for this design are in the decision record
@@ -118,10 +192,10 @@ The reasons for this design are in the decision record
 ### Adding a type
 
 The setup knows only the types the tests have used so far: `bool`, `int32`,
-`int64`, `float64`, and `string`. A column of any other type comes back with
-its kind marked as unknown and its values as text, and a test that expects a
-known kind fails on the kind. A feature that writes a new type adds it in
-each of these places:
+`int64`, `float32`, `float64`, and `string`. A column of any other type comes
+back with its kind marked as unknown and its values as text, and a test that
+expects a known kind fails on the kind. A feature that writes a new type adds
+it in each of these places:
 
 1. `Containers/reader_server.py`: the list of kinds in the comment at the
    top, and the table `ENCODERS`, which turns a value into text.
