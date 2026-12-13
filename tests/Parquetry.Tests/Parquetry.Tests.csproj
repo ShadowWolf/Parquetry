@@ -13,4 +13,9 @@
     <ProjectReference Include="../../src/Parquetry/Parquetry.csproj" />
   </ItemGroup>
 
+  <!-- Row types and hand-written shredders that both test projects use. -->
+  <ItemGroup>
+    <Compile Include="../Shared/**/*.cs" LinkBase="Shared" />
+  </ItemGroup>
+
 </Project>

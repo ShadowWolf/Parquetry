@@ -126,9 +126,10 @@ a change goes in the commit message and the issue. The description can repeat
 or summarize these.
 
 The three review steps are recorded in the description, as "Recording the
-steps" above says. So that the record is not only there, the message of a
-commit that answers a review says what the review found, and each issue, where
-the pull request has any, says how the change was validated.
+steps" above says. So that the record is not only there, the commit message
+says what each review found, and each issue, where the pull request has any,
+says how the change was validated. A commit added later to answer a review
+says what that review found.
 
 ### 4. No abstract references
 
@@ -162,6 +163,16 @@ A pull request can have more than one issue. Its description links to each
 of them. `.github/ISSUE_TEMPLATE/change.md` has the four sections. The last
 two can only be written when the work is done, so each issue is completed
 before the pull request is submitted.
+
+### 6. A branch is one commit when its pull request is created
+
+Before a pull request is created on GitHub, as a draft or not, the commits
+on its branch are combined into one. Its message covers all the work: the
+cause, the change, and what each review found.
+
+A commit added after the pull request is created, for example to answer the
+project owner's review, stays a separate commit. A reviewer can then see what
+changed since they last looked.
 
 ## Technical rules
 

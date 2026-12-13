@@ -1,6 +1,6 @@
 # Rules for commit messages, pull request descriptions, and issues
 
-Status: accepted
+Status: accepted. A later record adds a sixth rule and rewords the rule on recording reviews in commit messages: [a branch is one commit when its pull request is created](0046-one-commit-per-pull-request.md)
 Date: 2026-11-16
 
 ## Context

@@ -3,6 +3,12 @@
 The examples here show the intended shape of the API. Names and signatures may
 change before the first release.
 
+None of these types is public yet. Until the "Memory and public API"
+milestone every type is internal, and only the test projects can use them.
+What exists so far is `ParquetWriter.Create`, which takes a stream and a
+[row type and its hand-written shredder](shredding-and-source-generator.md#shredders-written-by-hand),
+and the writer's `Write`, `CompleteAsync`, and `DisposeAsync`.
+
 ## Creating a writer
 
 A writer is created with a static method on `ParquetWriter`. The form depends
@@ -63,7 +69,7 @@ await writer.CompleteAsync(ct);
 
 | Member | Behavior |
 |---|---|
-| `Write(in T)` | Shreds the row into column buffers. Encodes and compresses a page when a buffer fills. Does no I/O and does not allocate. |
+| `Write(in T)` | Shreds the row into column buffers. Encodes and compresses a page when a buffer fills. Does no I/O and allocates nothing for a row. When a page ends or a buffer grows, the memory comes from a pool, which allocates if it has none to hand out. |
 | `NeedsFlush` | True when the writer wants the caller to call `FlushAsync`: the part of the memory budget for row data is full, or a row group or segment is ready to be sent. Reading it costs one field read. |
 | `FlushAsync` | Sends data to the destination. If `NeedsFlush` is false it returns at once and does not close a row group early. |
 | `WriteAsync` | Calls `Write` for each row and `FlushAsync` whenever `NeedsFlush` is true. |
@@ -79,7 +85,15 @@ writer's memory use is then not bounded.
 Writing from an `IAsyncEnumerable<T>` involves one async step per row, which
 that interface requires. The other forms have no async overhead per row.
 
-A writer is not safe to use from several threads at once.
+A writer is not safe to use from several threads at once, and a call must
+finish before the next one starts.
+
+A caller who stops waiting for `CompleteAsync`, for example after a timeout,
+can make another call while it is still running. The writer guards against
+that case. `Write` and a second `CompleteAsync` raise an error.
+`DisposeAsync` waits for `CompleteAsync` to end before it releases the memory
+the file is being written from, so the writer does not use the destination
+after `DisposeAsync` has returned.
 
 ## Errors while writing
 

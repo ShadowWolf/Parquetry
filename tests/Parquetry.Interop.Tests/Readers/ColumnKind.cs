@@ -21,6 +21,9 @@ public enum ColumnKind
     /// <summary>A 64-bit floating-point number.</summary>
     Float64,
 
+    /// <summary>A 32-bit floating-point number.</summary>
+    Float32,
+
     /// <summary>Text.</summary>
     String,
 }
