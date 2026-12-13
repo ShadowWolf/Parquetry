@@ -76,6 +76,11 @@ that adds the record, and the record is accepted when that is merged.
   describes.
 - `ParquetWriter<T>` still creates its layout itself. The layout gets an
   interface when the "Staged layout" milestone adds a second one.
+- `ColumnBuffer<TValue>` hands its values to the class
+  `ColumnChunkWriter<TValue>` directly. An interface between the two is
+  added at the start of the "Types and statistics" milestone. That milestone
+  adds nulls, which changes what a buffer hands over, so an interface
+  written before it would change at once.
 - `BufferPool` is a class with no interface. It has one implementation and
   no second one is planned. The "Memory and public API" milestone adds the
   memory budget and decides whether that changes.

@@ -138,13 +138,29 @@ column_orders: [{1: {}}]
   page of [b'id'] at 320054: header 25 bytes {'type': 0, 'uncompressed_page_size': 80000, 'compressed_page_size': 80000, 'data_page_header': {'num_values': 10000, 'encoding': 0, 'definition_level_encoding': 3, 'repetition_level_encoding': 3, 'statistics': {}}}, body 80000 bytes: 409c000000000000419c000000000000429c000000000000...
 
 ==== two columns with the same name ====
-written: 783 bytes
-read back: ERROR ArrowInvalid: Multiple matches for FieldRef.Name(same) in same: int64
-same: int64
-__fragment_index: int32
-__batch_index: int32
-__last_in_fragment: bool
-__filename: string
+options: {'use_dictionary': False, 'compression': 'NONE', 'write_statistics': False, 'store_schema': False}
+file: 255 bytes, starts b'PAR1', ends b'PAR1', footer at 74, footer length 173
+version: 2
+schema:
+  {'repetition_type': 'REQUIRED', 'name': b'schema', 'num_children': 2}
+  {'type': 'INT64', 'repetition_type': 'REQUIRED', 'name': b'same'}
+  {'type': 'INT64', 'repetition_type': 'REQUIRED', 'name': b'same'}
+num_rows: 2
+row group 0:
+  column chunk: {'file_offset': 0}
+    meta_data: {'type': 'INT64', 'encodings': ['RLE', 'PLAIN'], 'path_in_schema': [b'same'], 'codec': 0, 'num_values': 2, 'total_uncompressed_size': 35, 'total_compressed_size': 35, 'data_page_offset': 4, 'encoding_stats': [{1: 0, 2: 0, 3: 1}]}
+  column chunk: {'file_offset': 0}
+    meta_data: {'type': 'INT64', 'encodings': ['RLE', 'PLAIN'], 'path_in_schema': [b'same'], 'codec': 0, 'num_values': 2, 'total_uncompressed_size': 35, 'total_compressed_size': 35, 'data_page_offset': 39, 'encoding_stats': [{1: 0, 2: 0, 3: 1}]}
+  total_byte_size: 70
+  num_rows: 2
+  file_offset: 4
+  total_compressed_size: 70
+created_by: b'parquet-cpp-arrow version 26.0.1'
+column_orders: [{1: {}}, {1: {}}]
+  page of [b'same'] at 4: header 19 bytes {'type': 0, 'uncompressed_page_size': 16, 'compressed_page_size': 16, 'data_page_header': {'num_values': 2, 'encoding': 0, 'definition_level_encoding': 3, 'repetition_level_encoding': 3, 'statistics': {}}}, body 16 bytes: 01000000000000003200000000000000
+  page of [b'same'] at 39: header 19 bytes {'type': 0, 'uncompressed_page_size': 16, 'compressed_page_size': 16, 'data_page_header': {'num_values': 2, 'encoding': 0, 'definition_level_encoding': 3, 'repetition_level_encoding': 3, 'statistics': {}}}, body 16 bytes: 02000000000000003300000000000000
+read_table: ERROR ArrowInvalid: Multiple matches for FieldRef.Name(same) in same: int64 not null
+ParquetFile.read: [[1, 50], [2, 51]]
 
 ==== defaults of pyarrow.parquet.write_table that matter here ====
 row_group_size = None

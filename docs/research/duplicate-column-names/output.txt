@@ -1,0 +1,18 @@
+same.parquet, columns ['same', 'same']
+  pyarrow 26.0.1 read_table: ERROR ArrowInvalid: Multiple matches for FieldRef.Name(same) in same: int64 not null
+  pyarrow 26.0.1 ParquetFile.read: [[1, 50], [2, 51]]
+  Polars 2.1.0 read_parquet: ERROR DuplicateError: column with name 'same' has more than one occurrence
+  DuckDB 2.0.0 select *: (['same', 'same_1'], [(1, 2), (50, 51)])
+case.parquet, columns ['id', 'ID']
+  pyarrow 26.0.1 read_table: {'id': [1, 50], 'ID': [2, 51]}
+  pyarrow 26.0.1 ParquetFile.read: [[1, 50], [2, 51]]
+  Polars 2.1.0 read_parquet: {'id': [1, 50], 'ID': [2, 51]}
+  DuckDB 2.0.0 select *: (['id', 'ID_1'], [(1, 2), (50, 51)])
+  Spark 3.5.9 read.parquet of same.parquet, spark.sql.caseSensitive=false: ERROR AnalysisException: [COLUMN_ALREADY_EXISTS] The column `same` already exists. Consider to choose another name or rename the existing column.
+  Spark 3.5.9 read.parquet of same.parquet, spark.sql.caseSensitive=true: ERROR AnalysisException: [COLUMN_ALREADY_EXISTS] The column `same` already exists. Consider to choose another name or rename the existing column.
+  Spark 3.5.9 read.parquet of case.parquet, spark.sql.caseSensitive=false: ERROR AnalysisException: [COLUMN_ALREADY_EXISTS] The column `id` already exists. Consider to choose another name or rename the existing column.
+  Spark 3.5.9 read.parquet of case.parquet, spark.sql.caseSensitive=true: ['id', 'ID'] [(1, 2), (50, 51)]
+  Spark 4.3.0 read.parquet of same.parquet, spark.sql.caseSensitive=false: ERROR AnalysisException: [COLUMN_ALREADY_EXISTS] The column `same` already exists. Choose another name or rename the existing column. SQLSTATE: 42711
+  Spark 4.3.0 read.parquet of same.parquet, spark.sql.caseSensitive=true: ERROR AnalysisException: [COLUMN_ALREADY_EXISTS] The column `same` already exists. Choose another name or rename the existing column. SQLSTATE: 42711
+  Spark 4.3.0 read.parquet of case.parquet, spark.sql.caseSensitive=false: ERROR AnalysisException: [COLUMN_ALREADY_EXISTS] The column `id` already exists. Choose another name or rename the existing column. SQLSTATE: 42711
+  Spark 4.3.0 read.parquet of case.parquet, spark.sql.caseSensitive=true: ['id', 'ID'] [(1, 2), (50, 51)]

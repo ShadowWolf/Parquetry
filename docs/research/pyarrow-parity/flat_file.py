@@ -176,15 +176,17 @@ show_file("no rows, a ParquetWriter closed with nothing written", sink.getvalue(
 big = pa.table({"id": list(range(50_000))}, schema=pa.schema([pa.field("id", pa.int64(), nullable=False)]))
 show("50,000 rows, default page size", big, **flat, write_statistics=False, store_schema=False)
 
-print("\n==== two columns with the same name ====")
-same = pa.Table.from_arrays([pa.array([1]), pa.array([2])], names=["same", "same"])
+same_schema = pa.schema([pa.field("same", pa.int64(), nullable=False), pa.field("same", pa.int64(), nullable=False)])
+same = pa.Table.from_arrays([pa.array([1, 50]), pa.array([2, 51])], schema=same_schema)
+show("two columns with the same name", same, **flat, write_statistics=False, store_schema=False)
 sink = io.BytesIO()
-pq.write_table(same, sink)
-print(f"written: {len(sink.getvalue())} bytes")
+pq.write_table(same, sink, **flat, write_statistics=False, store_schema=False)
 try:
-    print(f"read back: {pq.read_table(io.BytesIO(sink.getvalue()))}")
+    print(f"read_table: {pq.read_table(io.BytesIO(sink.getvalue())).to_pydict()}")
 except Exception as error:  # noqa: BLE001
-    print(f"read back: ERROR {type(error).__name__}: {error}")
+    print(f"read_table: ERROR {type(error).__name__}: {str(error).splitlines()[0]}")
+columns = pq.ParquetFile(io.BytesIO(sink.getvalue())).read().columns
+print(f"ParquetFile.read: {[column.to_pylist() for column in columns]}")
 
 print("\n==== defaults of pyarrow.parquet.write_table that matter here ====")
 signature = inspect.signature(pq.write_table)

@@ -13,13 +13,15 @@ in the [architecture overview](README.md#terms),
 ## How the comparison was made
 
 pyarrow 26.0.1 was run, on 2026-11-16 for the main program, on 2026-11-14
-for the timestamp program, and on 2026-12-01 for the flat file program. Each
+for the timestamp program, and on 2026-12-12 for the flat file program and
+the two programs about columns with the same name. Each
 row below comes from one of these sources:
 
 | Source | What it covers |
 |---|---|
 | `docs/research/pyarrow-parity/probe.py` | Every row not listed in the entries below. Its output is saved beside it as `output.txt`, so a row can be checked without running anything. |
 | `docs/research/pyarrow-parity/flat_file.py` | The rows about the footer and pages of a flat file of required columns, about a file with no rows, and about two columns with the same name. Its output is saved beside it as `flat_file_output.txt`. |
+| `docs/research/duplicate-column-names` | What pyarrow 26.0.1, Polars 2.1.0, DuckDB 2.0.0, Spark 3.5.9, and Spark 4.3.0 do when they read a file with two columns of the same name, and one with two names that differ only by case. The output of its two programs is saved in that folder as `output.txt`. |
 | `docs/research/pyarrow-timestamp-probe.py` | The two rows about timestamps that lose digits. |
 | `docs/research/parquet-net-probe` | The statement about what Parquet.Net writes for an enum. |
 | `docs/research/pyarrow-parity/arrow_schema_key.py` | The format of the value pyarrow stores under the `ARROW:schema` key. Its output is saved beside it. |
@@ -43,7 +45,7 @@ writes into the file's metadata by default, is left out. All four are in the
 table of deliberate differences. So are three smaller ones: the repetition
 type of the schema's root, an empty statistics entry in a page header, and a
 file with two columns of the same name, which pyarrow writes and Parquetry
-refuses. The `Modern` profile has not been compared. The reader tests will
+writes only when the schema is told to allow it. The `Modern` profile has not been compared. The reader tests will
 confirm the rest with real files.
 
 ## Which Arrow type each .NET type is compared with
@@ -95,7 +97,7 @@ type.
 | Older `min` and `max` statistics fields | Written beside the newer `min_value` and `max_value` for the 64-bit integer, double, and boolean columns that were tested. Not written for the text column or the unsigned 8-bit column. | The same for those types. Other types will be checked when statistics are built. |
 | Page index for a column chunk in which one page holds only NaN | With the page index turned on, the value ranges for that chunk are left out and the page positions are written. | The same. |
 | Bloom filters | Off. | The same. |
-| Column names with spaces or punctuation, or that differ only by case | Written as given. | Written as given. Under the default profile the writer also reports a compatibility message, a notice raised when the writer is created. A Delta table rejects names with spaces or punctuation, and Spark fails on a query when two names differ only by case. |
+| Column names with spaces or punctuation, or that differ only by case | Written as given. | Written as given. Under the default profile the writer also reports a compatibility message, a notice raised when the writer is created. A Delta table rejects names with spaces or punctuation. Spark, with its default settings, raises an error when it reads a file in which two names differ only by case. The compatibility message is not built yet, so the library writes such a file with no notice. |
 | TIME | Marked as not adjusted to UTC. | The same, when the user chooses TIME for a `TimeOnly`. |
 | Version number in the footer | 2. pyarrow's API calls this format version 2.6. | The same. |
 | Name of the root of the schema | `schema`. | The same. |
@@ -137,7 +139,7 @@ type in the table above.
 | `created_by` | `parquet-cpp-arrow version 26.0.1` | `Parquetry version x.y.z (build <hash>)` | Each writer names itself. |
 | Repetition type of the root of the schema | REQUIRED. | Not written. | The format definition says the root has no repetition type. Every reader in the reader tests reads the file. |
 | Statistics in a page header when statistics are off | An empty statistics entry. | The field is left out. | The field is optional, and an empty entry says nothing. This is looked at again when statistics are built. |
-| Two columns with the same name | Written. pyarrow's `read_table` then raises an error for the file it wrote. | An error when the schema is created. Names that differ only by case are different names. | pyarrow's own `read_table` does not read the file. |
+| Two columns with the same name | Written. | An error when the schema is created, unless the schema is created with the setting that allows such columns. With the setting, the column entries of the schema and the column paths are the ones pyarrow writes. Names are compared exactly, so names that differ only by case are different names. | pyarrow's `read_table`, Polars, Spark 3.5, and Spark 4 raise an error when they read the file. DuckDB reads it and renames the second column. pyarrow's `ParquetFile.read` returns both columns. The decision record is [two columns with the same name are refused unless the schema allows them](../adr/0049-duplicate-column-names-refused-unless-allowed.md). |
 
 ## Points not yet settled in Parquetry
 

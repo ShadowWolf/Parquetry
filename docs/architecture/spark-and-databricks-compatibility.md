@@ -142,9 +142,16 @@ Databricks and Photon codec support is not documented.
 
 Spark 3.3 and later read column names containing a space or any of
 `,;{}()=`, a tab, or a newline. Delta tables reject such names unless column
-mapping is enabled. Spark fails when a query asks for a field and two columns
-match it without regard to letter case. Databricks Auto Loader treats such
-columns as one and moves the mismatch to its rescued data column. Confirmed.
+mapping is enabled. Databricks Auto Loader treats two columns whose names
+differ only by letter case as one, and moves the mismatch to its rescued data
+column. Confirmed.
+
+Spark 3.5.9 and Spark 4.3.0, with their default settings, raise an error when
+they read a file in which two column names differ only by letter case: the
+column already exists. With `spark.sql.caseSensitive` set to true they read
+it. They raise the same error for two columns with exactly the same name,
+whatever that setting. Checked on 2026-12-12 with the programs in
+`docs/research/duplicate-column-names`.
 
 ## What Databricks has that open-source Spark lacks
 

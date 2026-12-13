@@ -156,8 +156,12 @@ writer's column buffers, and the shredder takes the buffer of each column by
 the column's position in the schema. Asking for a buffer of the wrong type
 for a column raises an error when the writer is created.
 
-A schema needs at least one column. Two columns cannot have the same name,
-and a name has to be valid text.
+A schema needs at least one column, and a name has to be valid text. Two
+columns cannot have the same name unless the schema is created with
+`allowDuplicateNames` set, because most readers cannot read a file with such
+columns. The [pyarrow parity](pyarrow-parity.md) page says what each reader
+does. With the setting, an error that names a column does not say which of
+the columns with that name is meant.
 
 If a shredder raises an error, the write ends, as it does for
 [a value that cannot be written](public-api.md#errors-while-writing). When

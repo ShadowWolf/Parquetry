@@ -76,3 +76,4 @@ title or a link may follow. A bare number is not enough.
 | [0046](0046-one-commit-per-pull-request.md) | A branch is one commit when its pull request is created. |
 | [0047](0047-core-classes-are-given-what-they-depend-on.md) | A core class takes what it depends on through its constructor, and a factory makes each choice among implementations. |
 | [0048](0048-encoder-chosen-per-column-by-a-factory.md) | An encoder is typed by its values, chosen for each column by a factory, and given to the class that writes the column's pages. |
+| [0049](0049-duplicate-column-names-refused-unless-allowed.md) | Two columns with the same name are refused unless the schema is created with a setting that allows them. |

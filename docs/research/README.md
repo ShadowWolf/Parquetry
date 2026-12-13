@@ -143,7 +143,7 @@ with PLAIN encoding and no compression. It prints every field of each footer
 and page header, and the bytes of each small page. The cases include a file
 of ten rows with statistics on and off, a file with no rows written in two
 ways, a file of 50,000 rows, and a file with two columns of the same name.
-Its output from 2026-12-01 is saved as
+Its output from 2026-12-12 is saved as
 `flat_file_output.txt`. The unit tests in
 `tests/Parquetry.Tests/FlatFileStructureTests.cs` compare Parquetry's files
 with it.
@@ -152,9 +152,33 @@ with it.
 uv run --no-project --with pyarrow==26.0.1 python docs/research/pyarrow-parity/flat_file.py
 ```
 
+## Readers and two columns with the same name
+
+`duplicate-column-names/python_readers.py` writes two files with pyarrow: one
+with two columns named `same`, and one with a column named `id` and a column
+named `ID`. It reads each with pyarrow, Polars, and DuckDB.
+`duplicate-column-names/spark_reader.py` reads the same files with Spark,
+with `spark.sql.caseSensitive` off and on.
+
+`duplicate-column-names/run.sh` runs both programs in the reader containers
+of the reader tests, which have the versions those tests use, and saves what
+they print as `output.txt`. From Spark's output it keeps only the lines with
+results. The saved output is from 2026-12-12. The decision record on
+[two columns with the same name](../adr/0049-duplicate-column-names-refused-unless-allowed.md)
+and the [pyarrow parity](../architecture/pyarrow-parity.md) page give its
+results.
+
+```
+docs/research/duplicate-column-names/run.sh <tag>
+```
+
+`<tag>` is the tag of the `parquetry-reader` images on the machine, which
+`docker images` lists. The reader tests build them.
+
 ## Output files
 
 The pyarrow programs write small Parquet files to the folder they are run
 from and overwrite or remove them. `arrow_schema_key.py` and `flat_file.py`
-are the exceptions and write nothing to disk. Each `run.sh` writes its test
+are the exceptions and write nothing to disk. `run.sh` in
+`duplicate-column-names` removes the two files `python_readers.py` writes. Each `run.sh` writes its test
 files to a temp folder. None of these files is kept in the repository.

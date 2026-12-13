@@ -1,5 +1,7 @@
 using System.Buffers.Binary;
 using Parquetry.Format;
+using Parquetry.Schema;
+using Parquetry.Shredding;
 using Parquetry.Tests.Shared;
 using Parquetry.Tests.Support;
 using Xunit;
@@ -210,6 +212,64 @@ public class FlatFileStructureTests
     }
 
     /// <summary>
+    /// A file whose schema allows two columns with the same name has both
+    /// columns under that name, each with its own values. The rows are the
+    /// ones flat_file.py writes with pyarrow for this case.
+    /// </summary>
+    [Fact]
+    public async Task File_with_two_columns_of_the_same_name_has_both()
+    {
+        long[] rows = [1, 50];
+        var rowType = WideRowShredder.TypeInfo(["same", "same"], allowDuplicateNames: true);
+        var file = ParsedFile.Parse(await ParsedFile.WriteAsync(rowType, rows, TestContext.Current.CancellationToken));
+
+        var schema = (List<object>)file.Footer[2];
+        Assert.Equal(
+            ["{4: \"schema\", 5: 2}", "{1: 2, 3: 0, 4: \"same\"}", "{1: 2, 3: 0, 4: \"same\"}"],
+            schema.Select(ThriftCompactReader.Describe));
+        for (var column = 0; column < 2; column++)
+        {
+            Assert.Equal("[\"same\"]", ThriftCompactReader.Describe(file.ColumnMetadata(0, column)[3]));
+            Assert.Equal(rows.Select(row => row + column), Values(file, column, 8, BinaryPrimitives.ReadInt64LittleEndian));
+        }
+    }
+
+    /// <summary>
+    /// Columns with the same name keep their own types and values when
+    /// their types differ and another column is between them.
+    /// </summary>
+    [Fact]
+    public async Task File_with_same_named_columns_of_different_types_keeps_each_type()
+    {
+        long[] rows = [1, 50];
+        var file = ParsedFile.Parse(await ParsedFile.WriteAsync(SameNameShredder.TypeInfo, rows, TestContext.Current.CancellationToken));
+
+        var schema = (List<object>)file.Footer[2];
+        Assert.Equal(
+            [
+                "{4: \"schema\", 5: 4}",
+                "{1: 1, 3: 0, 4: \"same\"}",
+                "{1: 2, 3: 0, 4: \"other\"}",
+                "{1: 2, 3: 0, 4: \"same\"}",
+                "{1: 5, 3: 0, 4: \"same\"}",
+            ],
+            schema.Select(ThriftCompactReader.Describe));
+
+        long[] types = [1, 2, 2, 5];
+        string[] paths = ["[\"same\"]", "[\"other\"]", "[\"same\"]", "[\"same\"]"];
+        for (var column = 0; column < 4; column++)
+        {
+            Assert.Equal(types[column], file.ColumnMetadata(0, column)[1]);
+            Assert.Equal(paths[column], ThriftCompactReader.Describe(file.ColumnMetadata(0, column)[3]));
+        }
+
+        Assert.Equal([1, 50], Values(file, 0, 4, BinaryPrimitives.ReadInt32LittleEndian));
+        Assert.Equal([2L, 51L], Values(file, 1, 8, BinaryPrimitives.ReadInt64LittleEndian));
+        Assert.Equal([3L, 52L], Values(file, 2, 8, BinaryPrimitives.ReadInt64LittleEndian));
+        Assert.Equal([1.5, 50.5], Values(file, 3, 8, BinaryPrimitives.ReadDoubleLittleEndian));
+    }
+
+    /// <summary>
     /// A file with no rows has a footer with the schema and no row groups,
     /// which is what pyarrow's writer gives when it is closed with nothing
     /// written.
@@ -332,5 +392,48 @@ public class FlatFileStructureTests
         }
 
         return values;
+    }
+
+    /// <summary>
+    /// A shredder for three columns named "same" that store 32-bit integers,
+    /// 64-bit integers, and doubles, with a column named "other" after the
+    /// first. A row is one number. The columns receive that number, the
+    /// number plus 1, plus 2, and plus one half.
+    /// </summary>
+    private sealed class SameNameShredder : RowShredder<long>
+    {
+        /// <summary>The schema of the four columns and its shredder.</summary>
+        public static readonly RowTypeInfo<long> TypeInfo = new(
+            new ParquetSchema(
+                [
+                    new ColumnSchema("same", PhysicalType.Int32),
+                    new ColumnSchema("other", PhysicalType.Int64),
+                    new ColumnSchema("same", PhysicalType.Int64),
+                    new ColumnSchema("same", PhysicalType.Double),
+                ],
+                allowDuplicateNames: true),
+            buffers => new SameNameShredder(buffers));
+
+        private readonly ColumnBuffer<int> _first;
+        private readonly ColumnBuffer<long> _other;
+        private readonly ColumnBuffer<long> _second;
+        private readonly ColumnBuffer<double> _third;
+
+        private SameNameShredder(ColumnBuffers buffers)
+        {
+            _first = buffers.Get<int>(0);
+            _other = buffers.Get<long>(1);
+            _second = buffers.Get<long>(2);
+            _third = buffers.Get<double>(3);
+        }
+
+        /// <inheritdoc />
+        public override void Shred(in long row)
+        {
+            _first.Append((int)row);
+            _other.Append(row + 1);
+            _second.Append(row + 2);
+            _third.Append(row + 0.5);
+        }
     }
 }

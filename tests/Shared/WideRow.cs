@@ -5,8 +5,8 @@ namespace Parquetry.Tests.Shared;
 
 /// <summary>
 /// A hand-written shredder for a file with any number of
-/// <see cref="long"/> columns, named c0, c1, and so on. A row is one
-/// number, and column n receives that number plus n.
+/// <see cref="long"/> columns, named c0, c1, and so on unless names are
+/// given. A row is one number, and column n receives that number plus n.
 /// </summary>
 internal sealed class WideRowShredder : RowShredder<long>
 {
@@ -28,6 +28,13 @@ internal sealed class WideRowShredder : RowShredder<long>
     public static RowTypeInfo<long> TypeInfo(int columnCount) => new(
         new ParquetSchema(Enumerable.Range(0, columnCount).Select(column => new ColumnSchema($"c{column}", PhysicalType.Int64))),
         buffers => new WideRowShredder(buffers, columnCount));
+
+    /// <summary>
+    /// Returns the schema and shredder for columns with the given names.
+    /// </summary>
+    public static RowTypeInfo<long> TypeInfo(IReadOnlyList<string> names, bool allowDuplicateNames) => new(
+        new ParquetSchema(names.Select(name => new ColumnSchema(name, PhysicalType.Int64)), allowDuplicateNames),
+        buffers => new WideRowShredder(buffers, names.Count));
 
     /// <inheritdoc />
     public override void Shred(in long row)
