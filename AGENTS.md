@@ -45,6 +45,14 @@ documentation, decision records, commit messages, pull requests, and issues.
    update the comment. Limits and failure cases that a contributor needs to
    know go in `docs/architecture` or a decision record, and a comment can
    point there.
+6. Do not say who made a decision, asked for a change, or approved it, or on
+   what date. State the decision and the reasons for it. Decisions in this
+   project are made by its owner, so a sentence that says so adds words and
+   no information. Two things are not covered. A date is given where a fact
+   can go out of date, such as the version of a tool on the day it was run,
+   and a decision record keeps its `Date` line. A text can also say who
+   does a step of a procedure, as a pull request description says who did
+   each review.
 
 ## Pull requests
 
@@ -170,9 +178,9 @@ Before a pull request is created on GitHub, as a draft or not, the commits
 on its branch are combined into one. Its message covers all the work: the
 cause, the change, and what each review found.
 
-A commit added after the pull request is created, for example to answer the
-project owner's review, stays a separate commit. A reviewer can then see what
-changed since they last looked.
+A commit added after the pull request is created, for example to answer a
+review, stays a separate commit. A reviewer can then see what changed since
+they last looked.
 
 ## Technical rules
 

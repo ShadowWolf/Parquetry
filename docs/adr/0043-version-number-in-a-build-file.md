@@ -28,11 +28,10 @@ left the version number undecided.
 
 ## Decision
 
-Option 1. The project owner chose it on 2026-12-01.
-`src/Directory.Build.props` sets `Version` to 0.1.0 for every project in
-`src`.
+Option 1. `src/Directory.Build.props` sets `Version` to 0.1.0 for every
+project in `src`.
 
-The author settled these details while building the "Flat files" milestone:
+The details:
 
 - The commit hash comes from the .NET SDK. When a project is built inside a
   git repository, the SDK sets the assembly's informational version to the

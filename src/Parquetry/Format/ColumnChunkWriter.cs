@@ -11,7 +11,7 @@ namespace Parquetry.Format;
 internal abstract class ColumnChunkWriter(ColumnSchema column)
 {
     /// <summary>The column the pages belong to.</summary>
-    public ColumnSchema Column { get; } = column;
+    public ColumnSchema Column { get; } = column ?? throw new ArgumentNullException(nameof(column));
 
     /// <summary>
     /// The number the format gives the encoding of the column's values.
@@ -47,13 +47,12 @@ internal sealed class ColumnChunkWriter<TValue> : ColumnChunkWriter
     public ColumnChunkWriter(ColumnSchema column, SegmentedBuffer pages, IParquetEncoder<TValue> encoder)
         : base(column)
     {
-        ArgumentNullException.ThrowIfNull(column);
         ArgumentNullException.ThrowIfNull(pages);
         ArgumentNullException.ThrowIfNull(encoder);
         if (PhysicalTypes.Of<TValue>() != column.Type)
         {
             throw new ArgumentException(
-                $"Column '{column.Name}' stores {column.Type} values, not {typeof(TValue).Name} values.",
+                $"Column {column.Describe()} stores {column.Type} values, not {typeof(TValue).Name} values.",
                 nameof(column));
         }
 
@@ -82,7 +81,7 @@ internal sealed class ColumnChunkWriter<TValue> : ColumnChunkWriter
         if (_pages.Length - bodyStart != bodySize)
         {
             throw new InvalidOperationException(
-                $"The encoder of column '{Column.Name}' wrote {_pages.Length - bodyStart} bytes for a page " +
+                $"The encoder of column {Column.Describe()} wrote {_pages.Length - bodyStart} bytes for a page " +
                 $"and said it would write {bodySize}.");
         }
 

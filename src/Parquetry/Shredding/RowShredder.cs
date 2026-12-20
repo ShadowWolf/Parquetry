@@ -32,7 +32,7 @@ internal sealed class ColumnBuffers(ParquetSchema schema, ColumnBuffer[] buffers
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(column, buffers.Length);
         return buffers[column] as ColumnBuffer<TValue>
             ?? throw new InvalidOperationException(
-                $"Column '{schema.Columns[column].Name}' stores {schema.Columns[column].Type} values, " +
+                $"Column {schema.Columns[column].Describe()} stores {schema.Columns[column].Type} values, " +
                 $"and the shredder asked for a buffer of {typeof(TValue).Name} values.");
     }
 }

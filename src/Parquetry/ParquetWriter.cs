@@ -91,10 +91,18 @@ internal sealed class ParquetWriter<T> : IAsyncDisposable
             {
                 var buffer = columnBuffers.Create(columns[column], _layout.PagesOf(column), pool);
                 _buffers[column] = buffer;
-                if (buffer is null || buffer.Writer.Column != columns[column])
+                if (buffer is null)
                 {
                     throw new InvalidOperationException(
-                        $"The column buffer factory did not create a buffer for column '{columns[column].Name}'.");
+                        $"The column buffer factory returned no buffer for column {columns[column].Describe()}.");
+                }
+
+                if (buffer.Writer.Column != columns[column])
+                {
+                    throw new InvalidOperationException(
+                        $"The column buffer factory returned a buffer of column {buffer.Writer.Column.Describe()} " +
+                        $"for column {columns[column].Describe()}. " +
+                        "A buffer must be created for the column object the factory is given, which is the schema's copy.");
                 }
             }
 
@@ -167,7 +175,7 @@ internal sealed class ParquetWriter<T> : IAsyncDisposable
                 if (chunk.ValueCount != _rowCount)
                 {
                     throw new InvalidOperationException(
-                        $"Column '{chunk.Column.Name}' has {chunk.ValueCount} values for {_rowCount} rows. " +
+                        $"Column {chunk.Column.Describe()} has {chunk.ValueCount} values for {_rowCount} rows. " +
                         "The shredder must append one value to every column for each row.");
                 }
 
@@ -175,7 +183,7 @@ internal sealed class ParquetWriter<T> : IAsyncDisposable
                 if (chunk.ByteCount != held)
                 {
                     throw new InvalidOperationException(
-                        $"Column '{chunk.Column.Name}' has {chunk.ByteCount} bytes of pages, and the writer holds {held}. " +
+                        $"Column {chunk.Column.Describe()} has {chunk.ByteCount} bytes of pages, and the writer holds {held}. " +
                         "The column buffer factory must send a column's pages to the memory it is given.");
                 }
             }

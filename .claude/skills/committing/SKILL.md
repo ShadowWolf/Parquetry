@@ -91,9 +91,9 @@ Before a pull request is created on GitHub, as a draft or not, the commits
 on its branch are combined into one. Its message covers all the work: the
 cause, the change, and what each review found.
 
-A commit added after the pull request is created, for example to answer the
-project owner's review, stays a separate commit. A reviewer can then see what
-changed since they last looked.
+A commit added after the pull request is created, for example to answer a
+review, stays a separate commit. A reviewer can then see what changed since
+they last looked.
 
 ## How to check a text against the rules
 

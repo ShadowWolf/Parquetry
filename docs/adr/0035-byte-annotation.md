@@ -49,8 +49,8 @@ The test is in `docs/research/spark-decimal-check`.
 Option 2. A `byte` column is INT32 with an unsigned 8-bit annotation, in every
 profile.
 
-The project owner chose this before the test showed that Spark does not skip
-data on such a column, and confirmed the choice after seeing that result.
+This was chosen before the test showed that Spark does not skip data on such
+a column, and it was kept once that result was known.
 
 ## Consequences
 

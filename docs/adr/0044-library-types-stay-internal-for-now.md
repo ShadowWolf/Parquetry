@@ -22,15 +22,14 @@ signatures on it may change.
 
 ## Decision
 
-Option 1. The project owner chose it on 2026-12-01. `Parquetry.csproj` names
-`Parquetry.Tests` and `Parquetry.Interop.Tests` as the assemblies that can
-use its internal types.
+Option 1. `Parquetry.csproj` names `Parquetry.Tests` and
+`Parquetry.Interop.Tests` as the assemblies that can use its internal types.
 
-The author chose how a test creates a writer, while building the "Flat
-files" milestone. `ParquetWriter.Create` takes a stream and a `RowTypeInfo<T>`. A
-`RowTypeInfo<T>` holds the schema of a row type and a function that creates
-its shredder, the code that splits a row into one value per column. The
-shredders in this milestone are written by hand.
+A test creates a writer with `ParquetWriter.Create`, which takes a stream
+and a `RowTypeInfo<T>`. A `RowTypeInfo<T>` holds the schema of a row type
+and a function that creates its shredder, the code that splits a row into
+one value per column. The shredders in the "Flat files" milestone are
+written by hand.
 
 ## Consequences
 

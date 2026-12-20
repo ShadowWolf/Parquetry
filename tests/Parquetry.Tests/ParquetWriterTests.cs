@@ -145,30 +145,33 @@ public class ParquetWriterTests
         var error = await Assert.ThrowsAsync<InvalidOperationException>(
             async () => await writer.CompleteAsync(TestContext.Current.CancellationToken));
 
-        Assert.Contains("Column 'second' has 2 values for 3 rows", error.Message, StringComparison.Ordinal);
+        Assert.Contains("Column 'second' at index 1 has 2 values for 3 rows", error.Message, StringComparison.Ordinal);
         Assert.Equal(0, stream.Length);
         Assert.Throws<InvalidOperationException>(() => writer.Write(4));
     }
 
     /// <summary>
     /// A shredder that asks for a buffer of the wrong type for a column is
-    /// reported when the writer is created.
+    /// reported when the writer is created. The error gives that column's
+    /// name, index, and type, not those of the column before it.
     /// </summary>
     [Fact]
     public void Buffer_of_the_wrong_type_is_reported()
     {
         var rowType = new RowTypeInfo<long>(
-            new ParquetSchema([new ColumnSchema("id", PhysicalType.Int64)]),
+            new ParquetSchema([new ColumnSchema("flag", PhysicalType.Boolean), new ColumnSchema("id", PhysicalType.Int64)]),
             buffers =>
             {
-                buffers.Get<int>(0);
+                buffers.Get<bool>(0);
+                buffers.Get<int>(1);
                 return null!;
             });
 
         var error = Assert.Throws<InvalidOperationException>(() => ParquetWriter.Create(new MemoryStream(), rowType));
 
-        Assert.Contains("Column 'id' stores Int64 values", error.Message, StringComparison.Ordinal);
-        Assert.Contains("Int32", error.Message, StringComparison.Ordinal);
+        Assert.Equal(
+            "Column 'id' at index 1 stores Int64 values, and the shredder asked for a buffer of Int32 values.",
+            error.Message);
     }
 
     /// <summary>
@@ -248,27 +251,103 @@ public class ParquetWriterTests
     /// <summary>
     /// A column buffer factory that gives no buffer for a column, or the
     /// buffer of another column, is reported when the writer is created.
+    /// The error says which of the two happened. The other column is in no
+    /// schema, so the error gives it by name alone.
     /// </summary>
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void Column_buffer_factory_that_gives_the_wrong_buffer_is_reported(bool givesAnotherColumn)
+    [InlineData("id", false, "The column buffer factory returned no buffer for column 'id' at index 2.")]
+    [InlineData("count", false, "The column buffer factory returned no buffer for column 'count' at index 1.")]
+    [InlineData(
+        "id",
+        true,
+        "The column buffer factory returned a buffer of column 'other' for column 'id' at index 2. " +
+        "A buffer must be created for the column object the factory is given, which is the schema's copy.")]
+    public void Column_buffer_factory_that_gives_the_wrong_buffer_is_reported(string name, bool givesAnotherColumn, string message)
     {
         var pool = new BufferPool();
         var real = new ColumnBufferFactory(new ParquetEncoderFactory());
         var other = new ColumnSchema("other", PhysicalType.Int64);
-        var factory = new FakeColumnBufferFactory((column, pages, bufferPool) => column.Name switch
+        var factory = new FakeColumnBufferFactory((column, pages, bufferPool) =>
         {
-            "id" when givesAnotherColumn => real.Create(other, pages, bufferPool),
-            "id" => null,
-            _ => real.Create(column, pages, bufferPool),
+            if (column.Name != name)
+            {
+                return real.Create(column, pages, bufferPool);
+            }
+
+            return givesAnotherColumn ? real.Create(other, pages, bufferPool) : null;
         });
 
         var error = Assert.Throws<InvalidOperationException>(
             () => new ParquetWriter<FlatRow>(new RecordingDestination(), FlatRowShredder.TypeInfo, pool, factory));
 
-        Assert.Contains("did not create a buffer for column 'id'", error.Message, StringComparison.Ordinal);
+        Assert.Equal(message, error.Message);
         Assert.Equal(0, pool.RentedBytes);
+    }
+
+    /// <summary>
+    /// When two columns have the same name, an error says which of them it
+    /// is about by its index. Here the column buffer factory gives the
+    /// second column the buffer of the first. The row type is used for its
+    /// schema of two columns named "same".
+    /// </summary>
+    [Fact]
+    public void Buffer_of_a_column_with_the_same_name_is_reported_with_both_indexes()
+    {
+        var pool = new BufferPool();
+        var real = new ColumnBufferFactory(new ParquetEncoderFactory());
+        ColumnBuffer? first = null;
+        var factory = new FakeColumnBufferFactory((column, pages, bufferPool) => first ??= real.Create(column, pages, bufferPool));
+
+        var error = Assert.Throws<InvalidOperationException>(
+            () => new ParquetWriter<long>(new RecordingDestination(), FaultyShredder.SkippingSecondOfTheSameName, pool, factory));
+
+        Assert.StartsWith(
+            "The column buffer factory returned a buffer of column 'same' at index 0 for column 'same' at index 1.",
+            error.Message,
+            StringComparison.Ordinal);
+        Assert.Equal(0, pool.RentedBytes);
+    }
+
+    /// <summary>
+    /// A buffer made for a column of another schema is refused, even where
+    /// that column has the same name, type, and index. The error says that
+    /// the buffer must be made for the column object the factory is given.
+    /// </summary>
+    [Fact]
+    public void Buffer_of_a_column_of_another_schema_is_reported()
+    {
+        var pool = new BufferPool();
+        var real = new ColumnBufferFactory(new ParquetEncoderFactory());
+        var otherSchema = FaultyShredder.Throwing.Schema;
+        var factory = new FakeColumnBufferFactory((column, pages, bufferPool) =>
+            real.Create(otherSchema.Columns[column.Index!.Value], pages, bufferPool));
+
+        var error = Assert.Throws<InvalidOperationException>(
+            () => new ParquetWriter<long>(new RecordingDestination(), FaultyShredder.SkippingSecondColumn, pool, factory));
+
+        Assert.Equal(
+            "The column buffer factory returned a buffer of column 'first' at index 0 for column 'first' at index 0. " +
+            "A buffer must be created for the column object the factory is given, which is the schema's copy.",
+            error.Message);
+        Assert.Equal(0, pool.RentedBytes);
+    }
+
+    /// <summary>
+    /// When two columns have the same name and the second is missing a
+    /// value, the error gives the index of the second. The shredder appends
+    /// the bad value to the first column only.
+    /// </summary>
+    [Fact]
+    public async Task Column_with_a_missing_value_is_reported_by_index_when_names_are_the_same()
+    {
+        using var stream = new MemoryStream();
+        await using var writer = ParquetWriter.Create(stream, FaultyShredder.SkippingSecondOfTheSameName);
+        writer.Write(FaultyShredder.BadValue);
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(
+            async () => await writer.CompleteAsync(TestContext.Current.CancellationToken));
+
+        Assert.Contains("Column 'same' at index 1 has 0 values for 1 rows.", error.Message, StringComparison.Ordinal);
     }
 
     /// <summary>
@@ -276,14 +355,16 @@ public class ParquetWriterTests
     /// than the memory it was given is reported on completion, and nothing
     /// is written.
     /// </summary>
-    [Fact]
-    public async Task Pages_sent_to_other_memory_are_reported_and_nothing_is_written()
+    [Theory]
+    [InlineData("id", 2)]
+    [InlineData("flag", 0)]
+    public async Task Pages_sent_to_other_memory_are_reported_and_nothing_is_written(string name, int index)
     {
         var pool = new BufferPool();
         using var elsewhere = new SegmentedBuffer(pool);
         var real = new ColumnBufferFactory(new ParquetEncoderFactory());
         var factory = new FakeColumnBufferFactory((column, pages, bufferPool) =>
-            real.Create(column, column.Name == "id" ? elsewhere : pages, bufferPool));
+            real.Create(column, column.Name == name ? elsewhere : pages, bufferPool));
         var destination = new RecordingDestination();
         await using var writer = new ParquetWriter<FlatRow>(destination, FlatRowShredder.TypeInfo, pool, factory);
         writer.Write(in Row);
@@ -291,7 +372,7 @@ public class ParquetWriterTests
         var error = await Assert.ThrowsAsync<InvalidOperationException>(
             async () => await writer.CompleteAsync(TestContext.Current.CancellationToken));
 
-        Assert.Contains("Column 'id' has", error.Message, StringComparison.Ordinal);
+        Assert.Contains($"Column '{name}' at index {index} has", error.Message, StringComparison.Ordinal);
         Assert.Contains("the writer holds 0", error.Message, StringComparison.Ordinal);
         Assert.Equal(0, destination.Bytes.Length);
         Assert.Throws<InvalidOperationException>(() => writer.Write(in Row));
@@ -317,7 +398,7 @@ public class ParquetWriterTests
         var error = await Assert.ThrowsAsync<InvalidOperationException>(
             async () => await writer.CompleteAsync(TestContext.Current.CancellationToken));
 
-        Assert.Contains("The encoder of column 'id' wrote 2 bytes", error.Message, StringComparison.Ordinal);
+        Assert.Contains("The encoder of column 'id' at index 2 wrote 2 bytes", error.Message, StringComparison.Ordinal);
         Assert.Equal(0, destination.Bytes.Length);
         Assert.Throws<InvalidOperationException>(() => writer.Write(in Row));
     }
@@ -788,6 +869,16 @@ public class ParquetWriterTests
         /// Appends the bad value to the first column and not to the second.
         /// </summary>
         public static RowTypeInfo<long> SkippingSecondColumn { get; } = new(TwoColumns(), buffers => new FaultyShredder(buffers, throws: false));
+
+        /// <summary>
+        /// The same as <see cref="SkippingSecondColumn"/>, with both columns
+        /// named "same".
+        /// </summary>
+        public static RowTypeInfo<long> SkippingSecondOfTheSameName { get; } = new(
+            new ParquetSchema(
+                [new ColumnSchema("same", PhysicalType.Int64), new ColumnSchema("same", PhysicalType.Int64)],
+                allowDuplicateNames: true),
+            buffers => new FaultyShredder(buffers, throws: false));
 
         public override void Shred(in long row)
         {

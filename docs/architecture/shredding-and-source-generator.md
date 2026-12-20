@@ -160,8 +160,15 @@ A schema needs at least one column, and a name has to be valid text. Two
 columns cannot have the same name unless the schema is created with
 `allowDuplicateNames` set, because most readers cannot read a file with such
 columns. The [pyarrow parity](pyarrow-parity.md) page says what each reader
-does. With the setting, an error that names a column does not say which of
-the columns with that name is meant.
+does.
+
+A schema keeps its own copy of each column it is given, and the copy knows
+its index in the schema, counted from zero. An error that names a column
+gives the index as well as the name, for example
+`Column 'same' at index 1 has 0 values for 1 rows`, so that it says which of
+two columns that share a name is meant. The writer's column buffers are
+created for the schema's copies, and the writer refuses a buffer created for
+any other column object.
 
 If a shredder raises an error, the write ends, as it does for
 [a value that cannot be written](public-api.md#errors-while-writing). When

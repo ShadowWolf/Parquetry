@@ -77,3 +77,4 @@ title or a link may follow. A bare number is not enough.
 | [0047](0047-core-classes-are-given-what-they-depend-on.md) | A core class takes what it depends on through its constructor, and a factory makes each choice among implementations. |
 | [0048](0048-encoder-chosen-per-column-by-a-factory.md) | An encoder is typed by its values, chosen for each column by a factory, and given to the class that writes the column's pages. |
 | [0049](0049-duplicate-column-names-refused-unless-allowed.md) | Two columns with the same name are refused unless the schema is created with a setting that allows them. |
+| [0050](0050-documents-state-a-decision-and-not-who-made-it.md) | A document states a decision and its reasons, not who made it or on what date. |

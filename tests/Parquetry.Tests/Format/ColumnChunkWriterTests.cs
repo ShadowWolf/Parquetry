@@ -13,7 +13,12 @@ namespace Parquetry.Tests.Format;
 /// </summary>
 public class ColumnChunkWriterTests
 {
-    private static readonly ColumnSchema Column = new("count", PhysicalType.Int32);
+    // The second column of a schema, so that its index shows in an error.
+    private static readonly ColumnSchema Column = new ParquetSchema(
+    [
+        new ColumnSchema("id", PhysicalType.Int64),
+        new ColumnSchema("count", PhysicalType.Int32),
+    ]).Columns[1];
 
     /// <summary>
     /// A page header has the encoder's number and the size the encoder
@@ -70,7 +75,7 @@ public class ColumnChunkWriterTests
 
         var error = Assert.Throws<InvalidOperationException>(() => writer.WritePage([1, 2]));
 
-        Assert.Contains("column 'count'", error.Message, StringComparison.Ordinal);
+        Assert.Contains("The encoder of column 'count' at index 1 wrote", error.Message, StringComparison.Ordinal);
         Assert.Contains($"wrote {bytesPerValue * 2} bytes", error.Message, StringComparison.Ordinal);
         Assert.Contains("said it would write 6.", error.Message, StringComparison.Ordinal);
         Assert.Equal(0, writer.ValueCount);
@@ -91,7 +96,7 @@ public class ColumnChunkWriterTests
         var intEncoder = new FakeEncoder<int>(encodingId: 99, bytesPerValue: 3, countedBytesPerValue: 3);
 
         var error = Assert.Throws<ArgumentException>(() => new ColumnChunkWriter<long>(Column, pages, longEncoder));
-        Assert.Contains("Column 'count' stores Int32 values, not Int64 values.", error.Message, StringComparison.Ordinal);
+        Assert.Contains("Column 'count' at index 1 stores Int32 values, not Int64 values.", error.Message, StringComparison.Ordinal);
         Assert.Throws<ArgumentNullException>(() => new ColumnChunkWriter<int>(null!, pages, intEncoder));
         Assert.Throws<ArgumentNullException>(() => new ColumnChunkWriter<int>(Column, null!, intEncoder));
         Assert.Throws<ArgumentNullException>(() => new ColumnChunkWriter<int>(Column, pages, null!));

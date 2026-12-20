@@ -1,6 +1,6 @@
 # Writing rules and three review steps for every pull request
 
-Status: accepted
+Status: accepted. A later record adds a writing rule: [documents state a decision and not who made it](0050-documents-state-a-decision-and-not-who-made-it.md)
 Date: 2026-11-14
 
 ## Context
@@ -10,12 +10,12 @@ tends to be wordy, to use stock phrases, and to refer to requirements by labels
 that mean nothing to a reader. Code produced that way can pass its own tests
 while being wrong, and tests can pass without checking anything.
 
-The project owner set rules to address this.
+The rules in this record address this.
 
 ## Options considered
 
-The owner stated the rules. The open points were how to define the review
-steps and how to record them.
+This record does not weigh the rules against alternatives. The open points
+were how to define the review steps and how to record them.
 
 For red testing: require every test to be seen failing, require tests to be
 written before the code, or use a mutation testing tool.

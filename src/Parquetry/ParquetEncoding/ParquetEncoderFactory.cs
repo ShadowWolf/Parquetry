@@ -16,7 +16,7 @@ internal sealed class ParquetEncoderFactory : IParquetEncoderFactory
         if (PhysicalTypes.Of<TValue>() != column.Type)
         {
             throw new ArgumentException(
-                $"Column '{column.Name}' stores {column.Type} values, not {typeof(TValue).Name} values.",
+                $"Column {column.Describe()} stores {column.Type} values, not {typeof(TValue).Name} values.",
                 nameof(column));
         }
 

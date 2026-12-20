@@ -50,7 +50,8 @@ internal sealed class ColumnBufferFactory : IColumnBufferFactory
             PhysicalType.Int64 => Create<long>(column, pages, pool),
             PhysicalType.Float => Create<float>(column, pages, pool),
             PhysicalType.Double => Create<double>(column, pages, pool),
-            _ => throw new NotSupportedException($"Columns of type {column.Type} cannot be written."),
+            _ => throw new NotSupportedException(
+                $"Column {column.Describe()} has type {column.Type}, and columns of that type cannot be written."),
         };
     }
 

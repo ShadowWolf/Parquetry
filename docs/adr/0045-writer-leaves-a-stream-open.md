@@ -18,8 +18,7 @@ feature was built. The "Flat files" milestone builds it.
 
 ## Decision
 
-Option 1. The project owner chose it on 2026-12-01. These reasons were put
-to the owner with the two options:
+Option 1, for these reasons:
 
 - pyarrow does the same with a file object it is handed. The program
   `docs/research/pyarrow-parity/flat_file.py` reads from the object after the
@@ -28,7 +27,7 @@ to the owner with the two options:
 - A caller can write a file to a `MemoryStream` and read the bytes
   afterwards.
 
-The author settled these details while building the "Flat files" milestone:
+The details:
 
 - `CompleteAsync` flushes the stream after the last byte of the file.
 - The writer does not read or set the stream's position or length. A stream

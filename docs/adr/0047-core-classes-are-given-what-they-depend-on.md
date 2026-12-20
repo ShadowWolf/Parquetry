@@ -18,8 +18,7 @@ on the column's type created each column's buffer. A test of the column
 chunk writer was therefore also a test of the PLAIN encoding, and a second
 encoding would have meant changing the column chunk writer.
 
-The project owner raised this on 2026-12-05 while reviewing that milestone.
-Their points were:
+Three things follow from this:
 
 - The encoder should be given to the column chunk writer, not be a static
   class.
@@ -61,10 +60,6 @@ Option 2, with these rules for the core package:
   `Parquetry.Extensions.DependencyInjection`.
 - A helper with one implementation and no state can stay static. The footer
   writer and the lookup from a .NET type to a Parquet type are examples.
-
-The project owner stated the three points under Context. The author wrote
-these rules from them. The owner reviews this wording with the pull request
-that adds the record, and the record is accepted when that is merged.
 
 ## Consequences
 

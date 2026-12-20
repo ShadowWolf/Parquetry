@@ -46,8 +46,8 @@ the library.
 Option 3. `ParquetSchema` has a parameter, `allowDuplicateNames`, which is
 false unless the caller sets it. With it set, the library writes the column
 entries of the schema and the column paths that pyarrow writes. Without it,
-creating the schema raises an error that names the column and the
-parameter.
+creating the schema raises an error that gives the name, the index of both
+columns, and the parameter.
 
 Names are compared exactly, one character with the next. Names that differ
 only by case are different names and are accepted, and so are names that
@@ -75,6 +75,11 @@ look the same and are made of different characters.
   milestone, and until then the library writes such a file with no notice.
   That milestone also decides whether two columns with the same name are
   reported as a compatibility message in place of this error.
-- With the setting, an error that names a column gives its name alone, which
-  does not say which of the columns with that name is meant.
+- An error that names a column gives the column's index in the schema,
+  counted from zero, as well as its name, for example
+  `Column 'same' at index 1`. The index says which of the columns that
+  share a name is meant. To have it, a schema keeps its own copy of each
+  column it is given, and the copy knows its index. A column buffer has to
+  be created for the schema's copy, and the writer refuses a buffer created
+  for any other column object.
 - The reader tests do not cover a file with such columns.

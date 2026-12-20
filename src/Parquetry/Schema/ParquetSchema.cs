@@ -21,7 +21,7 @@ internal sealed class ColumnSchema
         ArgumentNullException.ThrowIfNull(name);
         if (!Enum.IsDefined(type))
         {
-            throw new ArgumentException($"{type} is not a Parquet type.", nameof(type));
+            throw new ArgumentException($"The type of column '{name}' is {type}, which is not a Parquet type.", nameof(type));
         }
 
         try
@@ -37,18 +37,42 @@ internal sealed class ColumnSchema
         Type = type;
     }
 
+    private ColumnSchema(ColumnSchema column, int index)
+    {
+        _nameUtf8 = column._nameUtf8;
+        Name = column.Name;
+        Type = column.Type;
+        Index = index;
+    }
+
     /// <summary>The column's name.</summary>
     public string Name { get; }
+
+    /// <summary>
+    /// The column's position in its schema, counted from zero. Null for a
+    /// column that is not in a schema.
+    /// </summary>
+    public int? Index { get; }
 
     /// <summary>The type the column's values are stored as.</summary>
     public PhysicalType Type { get; }
 
     /// <summary>The column's name in UTF-8, as the footer holds it.</summary>
     public ReadOnlySpan<byte> NameUtf8 => _nameUtf8;
+
+    /// <summary>
+    /// The column's name and index, as an error message gives them. A
+    /// column that is not in a schema is described by its name alone.
+    /// </summary>
+    public string Describe() => Index is { } index ? $"'{Name}' at index {index}" : $"'{Name}'";
+
+    /// <summary>A copy of the column with its index set.</summary>
+    public ColumnSchema At(int index) => new(this, index);
 }
 
 /// <summary>
-/// The columns of a file, in order.
+/// The columns of a file, in order. The schema keeps a copy of each column
+/// it is given, with the column's index set.
 /// </summary>
 internal sealed class ParquetSchema
 {
@@ -67,15 +91,21 @@ internal sealed class ParquetSchema
     public ParquetSchema(IEnumerable<ColumnSchema> columns, bool allowDuplicateNames = false)
     {
         ArgumentNullException.ThrowIfNull(columns);
-        _columns = [.. columns];
-        if (_columns.Length == 0)
+        ColumnSchema[] given = [.. columns];
+        if (given.Length == 0)
         {
             throw new ArgumentException("A schema needs at least one column.", nameof(columns));
         }
 
-        if (Array.IndexOf(_columns, null) >= 0)
+        _columns = new ColumnSchema[given.Length];
+        for (var index = 0; index < given.Length; index++)
         {
-            throw new ArgumentException("A column is null.", nameof(columns));
+            if (given[index] is null)
+            {
+                throw new ArgumentException($"The column at index {index} is null.", nameof(columns));
+            }
+
+            _columns[index] = given[index].At(index);
         }
 
         if (allowDuplicateNames)
@@ -83,13 +113,15 @@ internal sealed class ParquetSchema
             return;
         }
 
-        var names = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var column in _columns)
+        var firstIndexOf = new Dictionary<string, int>(StringComparer.Ordinal);
+        for (var index = 0; index < _columns.Length; index++)
         {
-            if (!names.Add(column.Name))
+            var name = _columns[index].Name;
+            if (!firstIndexOf.TryAdd(name, index))
             {
                 throw new ArgumentException(
-                    $"Two columns are named '{column.Name}'. Most readers cannot read a file with such columns. " +
+                    $"The columns at index {firstIndexOf[name]} and index {index} are both named " +
+                    $"'{name}'. Most readers cannot read a file with such columns. " +
                     $"A schema created with {nameof(allowDuplicateNames)} set to true accepts them.",
                     nameof(columns));
             }

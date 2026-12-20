@@ -6,8 +6,7 @@ Date: 2026-11-18
 ## Context
 
 Continuous integration builds the solution and runs the tests. When it was
-set up, the project owner was asked which of four optional additions to
-include.
+set up, four optional additions were considered.
 
 ## Options considered
 
@@ -18,17 +17,17 @@ Each of these could be included or left out:
 2. A link check: a step that fails when a relative link in a Markdown file
    points to a file or heading that does not exist.
 3. Dependabot, which opens a pull request when a dependency has a new
-   version. The question said that each of those pull requests needs an
-   issue and the review steps, under the working rules.
-4. A code coverage report attached to each run. The question said that there
-   is no library code to cover until the "Flat files" milestone.
+   version. Each of those pull requests needs an issue and the review steps,
+   under the working rules.
+4. A code coverage report attached to each run. There is no library code to
+   cover until the "Flat files" milestone.
 
 ## Decision
 
-The project owner chose the first three on 2026-11-17 and did not choose the
-coverage report. This record does not rule a coverage report out for later.
+The first three are included and the coverage report is not. This record does
+not rule a coverage report out for later.
 
-The author of the change chose how each is done, while building it:
+How each is done:
 
 - Formatting: `dotnet format --verify-no-changes`. The `.editorconfig` sets
   indentation, line endings, and three C# rules: a file declares its

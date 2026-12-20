@@ -12,11 +12,10 @@ encodings, listed in
 writer, which is the class that writes the pages of one column, called it by
 name.
 
-The project owner asked on 2026-12-05 for the encoder to be given to the
-column chunk writer, for the choice of encoder to be made by a factory or a
-strategy that can be tested on its own, and for the column chunk writer not
-to need a change for each new thing the library supports. The general rule
-is in the record
+The design needed three changes: the encoder is given to the column chunk
+writer, the choice of encoder is made by a factory or a strategy that can be
+tested on its own, and the column chunk writer does not need a change for
+each new thing the library supports. The general rule is in the record
 [core classes are given what they depend on](0047-core-classes-are-given-what-they-depend-on.md).
 
 The folder for encodings was named `Encoding`. Each folder is a namespace,
@@ -43,9 +42,7 @@ Either ends the clash with .NET's class.
 
 ## Decision
 
-Option 2. The author proposed `IParquetEncoder<TValue>` with the three
-members below, and the project owner approved it on 2026-12-05. The owner
-chose the folder name `ParquetEncoding`.
+Option 2.
 
 - `IParquetEncoder<TValue>` gives the number the format has for its
   encoding, says how many bytes a count of values takes, and writes values.
@@ -65,10 +62,6 @@ chose the folder name `ParquetEncoding`.
   one place that goes from a column's Parquet type to the .NET type of its
   values, and it is given the encoder factory.
 - The folder and namespace are `ParquetEncoding`.
-
-The author chose the two factories and the base class. The owner reviews
-them with the pull request that adds this record, and the record is
-accepted when that is merged.
 
 ## Consequences
 

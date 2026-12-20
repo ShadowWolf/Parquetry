@@ -30,12 +30,12 @@ public class ParquetEncoderFactoryTests
     public void Value_type_that_is_not_the_columns_is_refused()
     {
         var factory = new ParquetEncoderFactory();
-        var column = new ColumnSchema("id", PhysicalType.Int64);
+        var column = new ParquetSchema([new ColumnSchema("first", PhysicalType.Int32), new ColumnSchema("id", PhysicalType.Int64)]).Columns[1];
 
         var error = Assert.Throws<ArgumentException>(() => factory.Create<int>(column));
 
         Assert.Equal("column", error.ParamName);
-        Assert.Contains("Column 'id' stores Int64 values, not Int32 values.", error.Message, StringComparison.Ordinal);
+        Assert.Contains("Column 'id' at index 1 stores Int64 values, not Int32 values.", error.Message, StringComparison.Ordinal);
     }
 
     /// <summary>
