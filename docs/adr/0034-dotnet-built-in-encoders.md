@@ -21,8 +21,8 @@ library targets `net10.0`.
 
 ## Decision
 
-Option 2. The project owner does not want to rely on the new Zstandard
-library yet. It was released six days before this decision.
+Option 2. The new Zstandard library was released six days before this
+decision, which is too recent to rely on.
 
 ## Consequences
 

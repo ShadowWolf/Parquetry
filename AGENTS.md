@@ -45,6 +45,25 @@ documentation, decision records, commit messages, pull requests, and issues.
    update the comment. Limits and failure cases that a contributor needs to
    know go in `docs/architecture` or a decision record, and a comment can
    point there.
+6. Do not say who made a decision of this project, asked for a change,
+   approved it, or reviews it, or on what date. State the decision and the
+   reasons for it. The project is the people who work on it. They make
+   every decision and do every review, so "the project owner chose", "the
+   team decided", and "review by the project owner" add nothing to "it was
+   chosen" and "review". A document put forward for review is marked as a
+   draft, and does not say whose review it is waiting for.
+
+   The rule does not cover these:
+
+   - What others decided, such as what the Parquet format requires or what
+     pyarrow does.
+   - A date where a fact can go out of date, such as the version of a tool
+     on the day it was run, and the `Date` line of a decision record.
+   - The part someone has in the work on one change, where another rule
+     depends on it: the writer of a change, its reviewer, the person
+     requesting the work. The adversarial review and the clean read each
+     need a reviewer of a stated kind, and the record of each says which
+     kind did it, for example a separate AI agent.
 
 ## Pull requests
 
@@ -126,9 +145,10 @@ a change goes in the commit message and the issue. The description can repeat
 or summarize these.
 
 The three review steps are recorded in the description, as "Recording the
-steps" above says. So that the record is not only there, the message of a
-commit that answers a review says what the review found, and each issue, where
-the pull request has any, says how the change was validated.
+steps" above says. So that the record is not only there, the commit message
+says what each review found, and each issue, where the pull request has any,
+says how the change was validated. A commit added later to answer a review
+says what that review found.
 
 ### 4. No abstract references
 
@@ -162,6 +182,16 @@ A pull request can have more than one issue. Its description links to each
 of them. `.github/ISSUE_TEMPLATE/change.md` has the four sections. The last
 two can only be written when the work is done, so each issue is completed
 before the pull request is submitted.
+
+### 6. A branch is one commit when its pull request is created
+
+Before a pull request is created on GitHub, as a draft or not, the commits
+on its branch are combined into one. Its message covers all the work: the
+cause, the change, and what each review found.
+
+A commit added after the pull request is created, for example to answer a
+review, stays a separate commit. A reviewer can then see what changed since
+they last looked.
 
 ## Technical rules
 

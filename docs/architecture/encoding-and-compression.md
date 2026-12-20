@@ -32,6 +32,48 @@ handles BYTE_STREAM_SPLIT only from version 4.3. Details are in
 How the `Modern` profile picks among the newer encodings for a column is not
 designed yet.
 
+### Encoder interface
+
+```csharp
+internal interface IParquetEncoder<TValue> where TValue : unmanaged
+{
+    int EncodingId { get; }
+    int ByteCount(int valueCount);
+    void Write(ReadOnlySpan<TValue> values, IBufferWriter<byte> output);
+}
+
+internal interface IParquetEncoderFactory
+{
+    IParquetEncoder<TValue> Create<TValue>(ColumnSchema column) where TValue : unmanaged;
+}
+```
+
+An encoder turns the values of a page into bytes. `EncodingId` is the number
+the format gives the encoding, which goes in each page header and in the
+footer. Each column has an encoder of its own, so an encoder can keep state
+between pages.
+
+The encoder factory chooses the encoder for a column. `ParquetEncoderFactory`
+is the one the library uses. PLAIN is the only encoding built so far, in
+`PlainEncoder<TValue>`, so the factory chooses it for every column. The rules
+in the rest of this page go into the factory as the other encodings are
+built.
+
+A column chunk is the pages of one column in one row group.
+`ColumnChunkWriter<TValue>` writes one. It is given its encoder and does not
+name the encoding of the values. It writes the page header from the
+encoder's `EncodingId` and `ByteCount`, lets the encoder write the values,
+and raises an error if the encoder wrote a different number of bytes than
+its `ByteCount` gave.
+
+The interface fits PLAIN, whose size is known before a page is encoded. It
+will change in the "Encodings and compression" milestone, and the column
+chunk writer with it. A dictionary encoder cannot give the size of a page
+before it has encoded it, and with compression the page header needs the
+compressed size, so the encoded bytes have to exist before the header is
+written. The decision record is
+[an encoder is chosen for each column by a factory](../adr/0048-encoder-chosen-per-column-by-a-factory.md).
+
 ### Dictionary encoding
 
 A column starts with dictionary encoding, except a BOOLEAN column, which is

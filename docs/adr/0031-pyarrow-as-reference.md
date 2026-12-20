@@ -52,8 +52,7 @@ type. The list is on the parity page.
   back. No Parquetry file exists yet, so this is not the same as pyarrow
   having read one. The reader tests will confirm it.
 - That comparison also found differences that had no decision behind them.
-  Those that needed a decision by the project owner each have their own
-  record:
+  Those that needed a decision each have their own record:
   [a `byte` column carries an unsigned 8-bit annotation](0035-byte-annotation.md),
   [decimals are stored as fixed-length bytes](0036-decimal-storage.md), and
   [the Arrow schema is not written in the first release](0037-arrow-schema-not-written-in-first-release.md).

@@ -5,9 +5,9 @@ Date: 2026-11-14
 
 ## Context
 
-The project owner wants the design documented thoroughly as it is made. The
-reasons behind decisions, and the options that were rejected, are easy to lose
-once the code exists.
+The design needs to be documented thoroughly as it is made, because the
+reasons behind decisions, and the options that were rejected, are easy to
+lose once the code exists.
 
 ## Options considered
 

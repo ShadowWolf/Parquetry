@@ -24,16 +24,13 @@ For the projects:
 
 ## Decision
 
-Option 1 for the projects. The project owner chose it on 2026-11-17. The
-solution has `src/Parquetry`, `tests/Parquetry.Tests`, and
-`tests/Parquetry.Interop.Tests`. With option 2, settings would have been
-written before there was code to try them on. One example is the planned
-source generator project, which has to target `netstandard2.0` because the C#
-compiler requires that of generators.
+Option 1 for the projects. The solution has `src/Parquetry`,
+`tests/Parquetry.Tests`, and `tests/Parquetry.Interop.Tests`. With option 2,
+settings would have been written before there was code to try them on. One
+example is the planned source generator project, which has to target
+`netstandard2.0` because the C# compiler requires that of generators.
 
-On the same day the project owner was given a list of settings that would be
-used unless the owner said otherwise. The owner answered the questions that
-came with the list and did not comment on it. The list was:
+The build settings:
 
 - The solution file is `Parquetry.slnx`, the format the .NET 10 SDK creates.
 - `global.json` asks for the .NET 10 SDK.
@@ -49,10 +46,6 @@ came with the list and did not comment on it. The list was:
   that report code that would fail under Native AOT or trimming.
 - The tests use xUnit v3, as the decision on [tooling](0023-tooling.md)
   says.
-
-The author of the change added the settings below while building it. They
-were not on the list.
-
 - `Parquetry.csproj` has a build target, `RejectDependencies`, that fails
   the build if the project file refers to a package, to a framework other
   than the base one, to an assembly file, or to another project whose

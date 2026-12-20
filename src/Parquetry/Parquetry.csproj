@@ -6,6 +6,12 @@
     <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
 
+  <!-- Lets the test projects use internal types. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="Parquetry.Tests" />
+    <InternalsVisibleTo Include="Parquetry.Interop.Tests" />
+  </ItemGroup>
+
   <!-- The core package has no third-party dependencies and no
        Microsoft.Extensions dependencies. This target fails the build when
        the project gains a package, framework, assembly, or project

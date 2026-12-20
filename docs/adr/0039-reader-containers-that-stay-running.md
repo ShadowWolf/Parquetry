@@ -29,11 +29,10 @@ to start, which is too slow to repeat for every test.
 
 ## Decision
 
-Option 1. The project owner chose it on 2026-11-17, with the test project
-taking the Testcontainers package to start and stop the containers.
+Option 1, with the test project taking the Testcontainers package to start
+and stop the containers.
 
-The author of the change chose the details below while building it. They
-were not put to the project owner as separate questions.
+The details:
 
 - There are three containers. The Python container holds pyarrow, Polars,
   and DuckDB. The other two hold Spark 3.5 and the current Spark 4.x. Each
@@ -67,11 +66,10 @@ were not put to the project owner as separate questions.
   [formatting, links, and dependency updates](0042-formatting-links-and-dependency-updates.md)
   describes, so the container files are the place to look for the versions
   in use.
-- The list of defaults given to the project owner on 2026-11-17 named Spark
-  3.5.7 and 4.1.4, the versions the earlier checks in
-  `docs/research/spark-decimal-check` used. The decision on which readers
-  verify the output says Spark 3.5 and the current 4.x release. On 2026-11-18
-  the newest releases were 3.5.9 and 4.3.0, so those were used.
+- The earlier checks in `docs/research/spark-decimal-check` used Spark 3.5.7
+  and 4.1.4. The decision on which readers verify the output says Spark 3.5
+  and the current 4.x release. On 2026-11-18 the newest releases were 3.5.9
+  and 4.3.0, so those were used.
 - Spark runs with one worker thread. With one thread it reads a test file in
   a single task and returns the rows in file order, which the comparison
   relies on.

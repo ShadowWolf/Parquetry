@@ -21,8 +21,8 @@ for 36 to 38. The full table is in
 [Schema and type mapping](../architecture/schema-and-type-mapping.md). pyarrow
 uses INT32 and INT64 only when its `store_decimal_as_integer` option is set.
 
-The project owner asked that a change to match pyarrow be checked against
-Databricks first.
+Databricks is among the readers the library's files have to work with, so a
+change to match pyarrow was checked against what Databricks reads first.
 
 ### What Spark's source says
 

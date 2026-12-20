@@ -12,29 +12,41 @@ in the [architecture overview](README.md#terms),
 
 ## How the comparison was made
 
-pyarrow 26.0.1 was run, on 2026-11-16 for the main program and on 2026-11-14
-for the timestamp program. Each row below comes from one of these sources:
+pyarrow 26.0.1 was run, on 2026-11-16 for the main program, on 2026-11-14
+for the timestamp program, and on 2026-12-12 for the flat file program and
+the two programs about columns with the same name. Each
+row below comes from one of these sources:
 
 | Source | What it covers |
 |---|---|
 | `docs/research/pyarrow-parity/probe.py` | Every row not listed in the entries below. Its output is saved beside it as `output.txt`, so a row can be checked without running anything. |
+| `docs/research/pyarrow-parity/flat_file.py` | The rows about the footer and pages of a flat file of required columns, about a file with no rows, and about two columns with the same name. Its output is saved beside it as `flat_file_output.txt`. |
+| `docs/research/duplicate-column-names` | What pyarrow 26.0.1, Polars 2.1.0, DuckDB 2.0.0, Spark 3.5.9, and Spark 4.3.0 do when they read a file with two columns of the same name, and one with two names that differ only by case. The output of its two programs is saved in that folder as `output.txt`. |
 | `docs/research/pyarrow-timestamp-probe.py` | The two rows about timestamps that lose digits. |
 | `docs/research/parquet-net-probe` | The statement about what Parquet.Net writes for an enum. |
 | `docs/research/pyarrow-parity/arrow_schema_key.py` | The format of the value pyarrow stores under the `ARROW:schema` key. Its output is saved beside it. |
 | `docs/research/pyarrow-parity/decimal_size.py` | The statistics pyarrow writes for a fixed-length decimal. Its output is saved beside it. |
 | [Spark and Databricks compatibility](spark-and-databricks-compatibility.md) | Every statement about Spark or Delta. Those come from reading Spark's source. Only the reading of decimals and of unsigned 8-bit columns has been tested by this project. |
 
-No Parquetry file exists yet, so pyarrow has not read one. What the comparison
+Parquetry writes flat files of required `bool`, `int`, `long`, `float`, and
+`double` columns, and in the reader tests pyarrow reads them. Unit tests
+compare the footer, the page headers, and the bytes of the values with
+pyarrow's.
+
+For everything else no Parquetry file exists yet, and what the comparison
 shows is narrower. Under the default profile, each way the documents say
 Parquetry stores a type or lays out nested data is one that pyarrow itself
 writes, by default or with an option, and reads back. The last section of the
-program's output shows the read-back for the forms that are not pyarrow's
-default. Three things Parquetry writes are things pyarrow does not write at
-all: a count of NaN values, shortened values in the page index, and the Spark
-version key in the file's metadata. Arrow's schema, which pyarrow writes into
-the file's metadata by default, is left out. All four are in the table of
-deliberate differences. The `Modern` profile has not been compared.
-The reader tests will confirm all of this with real files.
+main program's output shows the read-back for the forms that are not
+pyarrow's default. Three things Parquetry writes are things pyarrow does not
+write at all: a count of NaN values, shortened values in the page index, and
+the Spark version key in the file's metadata. Arrow's schema, which pyarrow
+writes into the file's metadata by default, is left out. All four are in the
+table of deliberate differences. So are three smaller ones: the repetition
+type of the schema's root, an empty statistics entry in a page header, and a
+file with two columns of the same name, which pyarrow writes and Parquetry
+writes only when the schema is told to allow it. The `Modern` profile has not been compared. The reader tests will
+confirm the rest with real files.
 
 ## Which Arrow type each .NET type is compared with
 
@@ -85,8 +97,17 @@ type.
 | Older `min` and `max` statistics fields | Written beside the newer `min_value` and `max_value` for the 64-bit integer, double, and boolean columns that were tested. Not written for the text column or the unsigned 8-bit column. | The same for those types. Other types will be checked when statistics are built. |
 | Page index for a column chunk in which one page holds only NaN | With the page index turned on, the value ranges for that chunk are left out and the page positions are written. | The same. |
 | Bloom filters | Off. | The same. |
-| Column names with spaces or punctuation, or that differ only by case | Written as given. | Written as given. Under the default profile the writer also reports a compatibility message, a notice raised when the writer is created. A Delta table rejects names with spaces or punctuation, and Spark fails on a query when two names differ only by case. |
+| Column names with spaces or punctuation, or that differ only by case | Written as given. | Written as given. Under the default profile the writer also reports a compatibility message, a notice raised when the writer is created. A Delta table rejects names with spaces or punctuation. Spark, with its default settings, raises an error when it reads a file in which two names differ only by case. The compatibility message is not built yet, so the library writes such a file with no notice. |
 | TIME | Marked as not adjusted to UTC. | The same, when the user chooses TIME for a `TimeOnly`. |
+| Version number in the footer | 2. pyarrow's API calls this format version 2.6. | The same. |
+| Name of the root of the schema | `schema`. | The same. |
+| Values in PLAIN encoding | Numbers as little-endian bytes. Booleans as one bit each, the first in the lowest bit of a byte. | The same bytes. |
+| Header of a page of a required column | A version 1 data page. It names RLE as the encoding of both kinds of level, though a required column that is not in a list has no levels. | The same. |
+| Encodings listed for a column chunk of PLAIN values | RLE, then PLAIN. | The same. |
+| Count of pages for each encoding, in a column chunk's metadata | Written. | The same. |
+| The `file_offset` field of a column chunk, which the format no longer uses | 0. | The same. |
+| Column orders in the footer | Written for every column, with statistics on or off. | The same. |
+| A file with no rows | pyarrow's `write_table` writes one row group that has no rows. pyarrow's `ParquetWriter`, closed with nothing written, writes no row groups. | No row groups. Parquetry's writer is given rows as they come, as pyarrow's `ParquetWriter` is given tables. |
 
 ## Where a choice in Parquetry produces what pyarrow writes
 
@@ -116,6 +137,9 @@ type in the table above.
 | Spark version key in the file's metadata | Not written. | Written under the default profile. | It lets Spark 3.x read dates before 1582. pyarrow reads a file that has the key with no change in the values. |
 | Arrow schema in the file's metadata | Written under the key `ARROW:schema`. pyarrow uses it on read to restore Arrow types that the Parquet schema does not record. | Not written in the first release. It may be added later. | The key's value is in a format of Arrow's, not Parquet's, so the library would need a separate writer for it. Without the key, pyarrow reads a `TimeSpan` stored as a count of microseconds as a plain 64-bit integer, not as a length of time. The unsigned 8-bit, TIME, UUID, and decimal columns that were compared came back as the same type with the key and without it. The comparison and the costs are in the [decision record](../adr/0037-arrow-schema-not-written-in-first-release.md). |
 | `created_by` | `parquet-cpp-arrow version 26.0.1` | `Parquetry version x.y.z (build <hash>)` | Each writer names itself. |
+| Repetition type of the root of the schema | REQUIRED. | Not written. | The format definition says the root has no repetition type. Every reader in the reader tests reads the file. |
+| Statistics in a page header when statistics are off | An empty statistics entry. | The field is left out. | The field is optional, and an empty entry says nothing. This is looked at again when statistics are built. |
+| Two columns with the same name | Written. | An error when the schema is created, unless the schema is created with the setting that allows such columns. With the setting, the column entries of the schema and the column paths are the ones pyarrow writes. Names are compared exactly, so names that differ only by case are different names. | pyarrow's `read_table`, Polars, Spark 3.5, and Spark 4 raise an error when they read the file. DuckDB reads it and renames the second column. pyarrow's `ParquetFile.read` returns both columns. The decision record is [two columns with the same name are refused unless the schema allows them](../adr/0049-duplicate-column-names-refused-unless-allowed.md). |
 
 ## Points not yet settled in Parquetry
 
@@ -126,6 +150,5 @@ is nothing to compare. pyarrow's behavior is the starting point for each.
 |---|---|---|
 | Text that is not valid UTF-8 | Converting such bytes to a string raises an error. The Parquet writer itself does not check: a string array built without that check is written as it is. | The open question is whether Parquetry raises an error or replaces the invalid part. pyarrow's checked path raises an error. |
 | Whether a minimum or maximum is exact | pyarrow wrote the fields `is_min_value_exact` and `is_max_value_exact` in the statistics of every column tested. | The documents do not say whether Parquetry writes these fields. To be settled when statistics are built. |
-| Version number in the footer | The footer's version field is 2. pyarrow's API calls this format version 2.6. | To be settled when the footer is built. |
 | Rows in a row group | At most 1,048,576. A write of 2,500,000 rows gave row groups of 1,048,576, 1,048,576, and 402,848 rows. | The defaults will be set from benchmarks. |
-| Size of a page | At most 20,000 rows. Pages of 8-byte values came out at 160 KB. Pages of 1,000-byte strings came out at about 2 MB. | The defaults will be set from benchmarks. |
+| Size of a page | At most 20,000 rows. Pages of 8-byte values came out at 160 KB. Pages of 1,000-byte strings came out at about 2 MB. | The defaults will be set from benchmarks. Until then Parquetry ends a page after 20,000 rows. It has no limit in bytes yet, because no type built so far has values long enough for one to matter. |

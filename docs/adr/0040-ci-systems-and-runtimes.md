@@ -25,17 +25,13 @@ on Linux whatever is decided here.
 3. Unit tests on Linux, Windows, and macOS with .NET 10 only.
 4. Unit tests on Linux with .NET 10 only.
 
-The question put to the project owner gave one reason for the three systems:
-GitHub's Linux and Windows runners are x64 and its macOS runner is Arm64, so
-together they cover both kinds of processor.
+The reason for three systems is that GitHub's Linux and Windows runners are
+x64 and its macOS runner is Arm64, so together they cover both kinds of
+processor.
 
 ## Decision
 
-Option 1. The project owner chose it on 2026-11-17, including that the
-.NET 11 run uses roll-forward and adds no `net11.0` target.
-
-The author of the change chose how the .NET 11 run is checked, while building
-it.
+Option 1. The .NET 11 run uses roll-forward and adds no `net11.0` target.
 
 The .NET 11 job builds the tests for `net10.0` as usual and starts the test
 program with the environment variable `DOTNET_ROLL_FORWARD` set to

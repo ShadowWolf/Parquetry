@@ -5,8 +5,9 @@ built for low, bounded memory use and high throughput, and it streams output to
 the destination where the Parquet format allows.
 
 The project is at an early stage. The architecture is documented, and the
-solution, the build, and the test setup exist. The library itself has no code
-yet, and nothing is published on NuGet.
+solution, the build, and the test setup exist. The library can write a file
+of `bool`, `int`, `long`, `float`, and `double` columns that cannot hold
+nulls, through types that are not public yet. Nothing is published on NuGet.
 
 ## Goals
 

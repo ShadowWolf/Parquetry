@@ -5,14 +5,17 @@ the options that were considered, what was chosen, and what follows from it.
 Records are numbered in the order they were written. A record is not edited
 after it is accepted, apart from corrections. A later decision that changes an
 earlier one gets its own record, and the earlier record is marked as replaced
-with a link.
+with a link. A record written before its decision is made has the status
+`draft`. It can be edited, and its status becomes `accepted` when the decision
+is made. A record can also be changed until the pull request that adds it is
+merged.
 
 ## Format
 
 ```
 # Title
 
-Status: accepted | replaced by <title and link>
+Status: draft | accepted | replaced by <title and link>
 Date: YYYY-MM-DD
 
 ## Context
@@ -70,3 +73,11 @@ title or a link may follow. A bare number is not enough.
 | [0040](0040-ci-systems-and-runtimes.md) | Unit tests run on Linux, Windows, and macOS with .NET 10, and once more on the .NET 11 runtime. |
 | [0041](0041-solution-layout-and-build-settings.md) | The solution starts with three projects, and the build checks three technical rules. |
 | [0042](0042-formatting-links-and-dependency-updates.md) | Continuous integration checks formatting and links, and Dependabot proposes updates. |
+| [0043](0043-version-number-in-a-build-file.md) | The version number is written in a build file and starts at 0.1.0. |
+| [0044](0044-library-types-stay-internal-for-now.md) | Library types stay internal until the public API is settled. |
+| [0045](0045-writer-leaves-a-stream-open.md) | The writer leaves a caller's stream open. |
+| [0046](0046-one-commit-per-pull-request.md) | A branch is one commit when its pull request is created. |
+| [0047](0047-core-classes-are-given-what-they-depend-on.md) | A core class takes what it depends on through its constructor, and a factory makes each choice among implementations. |
+| [0048](0048-encoder-chosen-per-column-by-a-factory.md) | An encoder is typed by its values, chosen for each column by a factory, and given to the class that writes the column's pages. |
+| [0049](0049-duplicate-column-names-refused-unless-allowed.md) | Two columns with the same name are refused unless the schema is created with a setting that allows them. |
+| [0050](0050-documents-state-a-decision-and-not-who-made-it.md) | A document states a decision and its reasons, not who made it or on what date. |

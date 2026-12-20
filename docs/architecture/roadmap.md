@@ -7,10 +7,10 @@ its name or by a link to this page, not by its number alone.
 
 | # | Name | Scope | How it is checked |
 |---|---|---|---|
-| 0 | Documentation | Working rules, license, README, pull request and issue templates, decision records, architecture pages. No library code. | Review by the project owner |
+| 0 | Documentation | Working rules, license, README, pull request and issue templates, decision records, architecture pages. No library code. | Review of the documents |
 | 1 | Solution and CI | Solution and project files, build settings, continuous integration, and the container setup for reader tests. | The reader test setup loads a known-good Parquet file |
 | 2 | Flat files | Pages and footer. Flat rows of required simple values, PLAIN encoding, no compression, writing to a stream, with a hand-written shredder. | pyarrow and DuckDB read the files |
-| 3 | Types and statistics | Nulls, text, dates, timestamps, decimals, the type rules, statistics, and the Spark version key. | Spark 3.5 and 4.x read the files. Filtered queries return the right rows. |
+| 3 | Types and statistics | Nulls, text, dates, timestamps, decimals, the type rules, statistics, and the Spark version key. It starts with an interface between a column's buffer and its column chunk writer. | Spark 3.5 and 4.x read the files. Filtered queries return the right rows. |
 | 4 | Encodings and compression | Dictionary encoding. Snappy, LZ4_RAW, Gzip, and Brotli. The codec interface. | Every reader reads a file for each codec it supports. Spark has no Brotli codec, so Brotli is checked with the other readers. |
 | 5 | Nested data | Nested objects, lists, and maps, with hand-written shredders. | Readers return the same nested values that were written |
 | 6 | Source generator | The source generator with both ways of registering types, the runtime fallback, and the Native AOT test application. | Generated code produces files identical to those from the hand-written shredders of the "Nested data" milestone |
@@ -28,13 +28,14 @@ complete. The items marked "Later" are not milestones and are not part of it.
 
 ## Status
 
-The Documentation and "Solution and CI" milestones are complete. "Flat
-files" is the next one. The library has no code yet.
+The Documentation, "Solution and CI", and "Flat files" milestones are
+complete. "Types and statistics" is the next one. The architecture overview
+lists [what is built so far](README.md#what-is-built-so-far).
 
 ## What is needed to continue
 
-- Answers to the open questions in the
-  [architecture overview](README.md#open-questions) before the milestone each
-  one affects.
-- Accounts and credentials for Databricks and the cloud warehouses before the
-  "Performance and live tests" milestone.
+- Each open question in the
+  [architecture overview](README.md#open-questions) is decided before the
+  milestone it affects.
+- The "Performance and live tests" milestone needs accounts and credentials
+  for Databricks and the cloud warehouses.

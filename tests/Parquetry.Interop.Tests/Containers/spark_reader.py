@@ -10,6 +10,7 @@ SPARK_KINDS = {
     "int": "int32",
     "bigint": "int64",
     "double": "float64",
+    "float": "float32",
     "string": "string",
 }
 

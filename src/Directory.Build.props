@@ -9,6 +9,9 @@
     <!-- Produces the XML documentation file. A public type or member
          without a doc comment then fails the build (CS1591). -->
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- The version of every published package. It is changed by hand at
+         each release. -->
+    <Version>0.1.0</Version>
   </PropertyGroup>
 
 </Project>

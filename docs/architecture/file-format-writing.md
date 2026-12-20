@@ -27,7 +27,13 @@ The length of a page header is not known until the page has been compressed,
 because the header records the compressed size. To avoid copying the page, the
 column writer leaves room at the front of the buffer, compresses the page after
 that gap, and then writes the header so that it ends exactly where the page
-data begins.
+data begins. Compression is not built yet. Until it is, the size of a page is
+known before the page is written, and the header is written first.
+
+A page ends after 20,000 rows, which is pyarrow's limit. pyarrow also ends a
+page at 1 MiB of values. No type built so far has values long enough to reach
+that, so the library has no limit in bytes yet. The defaults will be set from
+benchmarks.
 
 ## Statistics
 
@@ -75,10 +81,18 @@ cases and check that no rows are lost.
 The footer holds the schema, the row count, the list of row groups with the
 position and size of each column chunk, and key-value metadata.
 
+- The version field is 2, as it is in pyarrow's files.
+- The first entry in the schema is the root, named `schema` as pyarrow names
+  it. It has no repetition type, because the format definition says the root
+  has none.
 - `created_by` is written as `Parquetry version x.y.z (build <hash>)`. Readers
   built on the Java Parquet library parse this field to apply workarounds for
   known faults in particular writers. A value in this form parses, so the
-  library is not treated as an unknown writer.
+  library is not treated as an unknown writer. The hash is that of the commit
+  the library was built from. It is left out, with the brackets, when the
+  build does not know the commit. The decision record is
+  [the version number is written in a build file](../adr/0043-version-number-in-a-build-file.md).
+- A file with no rows has a footer with the schema and no row groups.
 - Under the default profile, the key-value metadata includes
   `org.apache.spark.version`, so that Spark 3.x reads dates before 1582 and
   timestamps before 1900. An option turns this off. The exact value will be

@@ -5,9 +5,9 @@ of the library and how data moves through them. Each part has its own page,
 linked below. The reasons for the design are in the
 [decision records](../adr/README.md).
 
-The solution, the build settings, and the test setup exist. The library
-itself has no code yet. These pages describe the intended design, and code
-sketches in them show the shape of an interface and not its final form.
+These pages describe the intended design, and most of it is not built yet.
+[What is built so far](#what-is-built-so-far) lists the parts that exist.
+Code sketches show the shape of an interface and not its final form.
 
 If Parquet's terms are new to you, read
 [Parquet format notes](parquet-format-notes.md) first.
@@ -41,7 +41,7 @@ If Parquet's terms are new to you, read
 
 1. Shred. Code produced by the source generator reads one row and appends each
    value to a buffer for its column, along with two small numbers that record
-   nesting and nulls. This step does not allocate.
+   nesting and nulls. This step allocates nothing for a row.
 2. Encode and compress. When a column's buffer holds a page worth of values,
    the column writer encodes and compresses them into memory owned by the
    layout. Steps 1 and 2 happen inside the writer's synchronous `Write` method
@@ -94,13 +94,15 @@ docs/architecture/                 these pages
 docs/research/                     programs used to check how other libraries behave
 src/Directory.Build.props          build settings shared by the published packages
 src/Parquetry/
-  Schema/  Shredding/  Encoding/  Compression/  Format/
+  Schema/  Shredding/  ParquetEncoding/  Compression/  Format/
   Layout/  IO/  Memory/  Options/  Encryption/  Diagnostics/
 src/Parquetry.Generators/
 src/Parquetry.Azure/
 src/Parquetry.S3/
 src/Parquetry.Extensions.DependencyInjection/
 src/Parquetry.Sync/
+tests/Shared/                      row types and shredders that both test
+                                   projects below use
 tests/Parquetry.Tests/             unit tests
 tests/Parquetry.Generators.Tests/  checks on generated code
 tests/Parquetry.Interop.Tests/     pyarrow, Polars, DuckDB, Spark in containers
@@ -110,10 +112,55 @@ benchmarks/Parquetry.Benchmarks/
 ```
 
 This is the planned layout. Of the projects, `src/Parquetry`,
-`tests/Parquetry.Tests`, and `tests/Parquetry.Interop.Tests` exist, and
-`src/Parquetry` has no folders or code yet. Each other project is added by
-the milestone that first puts code in it. The files outside `src`, `tests`,
-and `benchmarks` all exist.
+`tests/Parquetry.Tests`, and `tests/Parquetry.Interop.Tests` exist. In
+`src/Parquetry`, the folders `Compression`, `Options`, `Encryption`, and
+`Diagnostics` do not exist yet. Each other project is added by the milestone
+that first puts code in it. The files outside `src`, `tests`, and
+`benchmarks` all exist.
+
+Each folder in `src/Parquetry` is a namespace. The folder for encodings is
+named `ParquetEncoding`, because a namespace named `Encoding` would hide
+.NET's class of that name inside the library.
+
+## How classes get what they depend on
+
+A class in the core package takes through its constructor, as an interface,
+anything it uses that has or will have more than one implementation. A
+factory with an interface of its own makes each choice among
+implementations. A test can then give a class a stand-in, and a rule for
+choosing can be tested without writing a file. The core package has no
+dependency injection container. The decision record is
+[core classes are given what they depend on](../adr/0047-core-classes-are-given-what-they-depend-on.md).
+
+So far this covers two things. `IParquetEncoderFactory` chooses the encoder
+of each column, as [Encoding and compression](encoding-and-compression.md#encoder-interface)
+describes. `IColumnBufferFactory` creates each column's buffer together with
+its column chunk writer, the class that writes the column's pages, as
+[Shredding and the source generator](shredding-and-source-generator.md#column-buffers)
+describes. The constructor of `ParquetWriter<T>` that takes a destination, a
+row type, and a buffer pool creates the default factories.
+
+## What is built so far
+
+"Flat files" is the only milestone that has added library code. The library
+writes a file from rows of `bool`, `int`, `long`, `float`, and `double`
+values. What exists is less than the design on these pages in these ways:
+
+- Every column is required, which means it cannot hold a null. Nulls, text,
+  and the other types come with the "Types and statistics" milestone.
+- Values are written with PLAIN encoding and no compression, in version 1
+  data pages. No statistics are written.
+- A file is one row group. The writer holds every page in memory until
+  `CompleteAsync`, so its memory use grows with the file. There is no memory
+  budget, no `NeedsFlush`, and no `FlushAsync`. One component, `BufferPool`,
+  rents every buffer from .NET's shared array pool and counts the bytes.
+  Nothing limits them yet.
+- The only destination is a stream, and the only layout is the buffered one.
+- There is no source generator. A shredder is written by hand, as described
+  under
+  [shredders written by hand](shredding-and-source-generator.md#shredders-written-by-hand).
+- Every type is internal. The decision record is
+  [library types stay internal until the public API is settled](../adr/0044-library-types-stay-internal-for-now.md).
 
 ## Open questions
 
@@ -152,8 +199,6 @@ feature.
 | How compatibility messages are reported and how further profiles are registered. | [Options and profiles](options-and-profiles.md#not-yet-decided) |
 | How a codec supplied by the user is registered. | [Encoding and compression](encoding-and-compression.md) |
 | The interface through which a user supplies encryption keys. | [File format writing](file-format-writing.md) |
-| Whether the writer closes a stream the caller gave it. | [Layouts and destinations](layouts-and-destinations.md) |
 | The exact signatures of the methods that create a writer. | [Public API](public-api.md) |
 | Whether the statistics say that a minimum or maximum is exact, as pyarrow's do. | [pyarrow parity](pyarrow-parity.md#points-not-yet-settled-in-parquetry) |
-| The format version number written in the footer. | [pyarrow parity](pyarrow-parity.md#points-not-yet-settled-in-parquetry) |
 | Whether a value error also reports the position of the row in the caller's input. | [Public API](public-api.md) |

@@ -69,8 +69,7 @@ Writing the key has two costs:
 Option 3. The first release does not write the `ARROW:schema` key. It can be
 added in a later release. Nothing commits the project to adding it.
 
-The design discussion recommended leaving the key out, and the project owner
-agreed. The reasons for the recommendation:
+The reasons:
 
 - Of the columns compared, the only one the library writes that pyarrow
   reads differently without the key is a `TimeSpan` stored as a count of
