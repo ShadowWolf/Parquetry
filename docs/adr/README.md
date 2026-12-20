@@ -5,14 +5,17 @@ the options that were considered, what was chosen, and what follows from it.
 Records are numbered in the order they were written. A record is not edited
 after it is accepted, apart from corrections. A later decision that changes an
 earlier one gets its own record, and the earlier record is marked as replaced
-with a link.
+with a link. A record written before its decision is made has the status
+`draft`. It can be edited, and its status becomes `accepted` when the decision
+is made. A record can also be changed until the pull request that adds it is
+merged.
 
 ## Format
 
 ```
 # Title
 
-Status: accepted | replaced by <title and link>
+Status: draft | accepted | replaced by <title and link>
 Date: YYYY-MM-DD
 
 ## Context

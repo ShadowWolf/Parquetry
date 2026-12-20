@@ -23,8 +23,9 @@
 
 ## Adversarial review
 
-<!-- Who or what reviewed the change looking for defects, what they found,
-     and how each finding was fixed or answered. -->
+<!-- What kind of reviewer looked for defects in the change, for example a
+     separate AI agent, what they found, and how each finding was fixed or
+     answered. -->
 
 ## Clean read
 

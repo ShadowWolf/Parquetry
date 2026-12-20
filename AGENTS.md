@@ -45,14 +45,25 @@ documentation, decision records, commit messages, pull requests, and issues.
    update the comment. Limits and failure cases that a contributor needs to
    know go in `docs/architecture` or a decision record, and a comment can
    point there.
-6. Do not say who made a decision, asked for a change, or approved it, or on
-   what date. State the decision and the reasons for it. Decisions in this
-   project are made by its owner, so a sentence that says so adds words and
-   no information. Two things are not covered. A date is given where a fact
-   can go out of date, such as the version of a tool on the day it was run,
-   and a decision record keeps its `Date` line. A text can also say who
-   does a step of a procedure, as a pull request description says who did
-   each review.
+6. Do not say who made a decision of this project, asked for a change,
+   approved it, or reviews it, or on what date. State the decision and the
+   reasons for it. The project is the people who work on it. They make
+   every decision and do every review, so "the project owner chose", "the
+   team decided", and "review by the project owner" add nothing to "it was
+   chosen" and "review". A document put forward for review is marked as a
+   draft, and does not say whose review it is waiting for.
+
+   The rule does not cover these:
+
+   - What others decided, such as what the Parquet format requires or what
+     pyarrow does.
+   - A date where a fact can go out of date, such as the version of a tool
+     on the day it was run, and the `Date` line of a decision record.
+   - The part someone has in the work on one change, where another rule
+     depends on it: the writer of a change, its reviewer, the person
+     requesting the work. The adversarial review and the clean read each
+     need a reviewer of a stated kind, and the record of each says which
+     kind did it, for example a separate AI agent.
 
 ## Pull requests
 
